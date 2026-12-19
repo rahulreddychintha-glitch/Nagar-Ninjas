@@ -8,19 +8,51 @@ frontend user objects or exposing SUPABASE_SERVICE_ROLE_KEY to the browser.
 from __future__ import annotations
 
 import json
+import logging
 import urllib.error
 import urllib.request
+from email.utils import parsedate_to_datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from config import Config
 
+logger = logging.getLogger(__name__)
+
+
+def _parse_retry_after(header_value: str | None) -> int | None:
+    """Parse an HTTP Retry-After header (seconds or HTTP-date) into positive seconds."""
+    if not header_value:
+        return None
+    raw = str(header_value).strip()
+    if not raw:
+        return None
+    if raw.isdigit():
+        secs = int(raw)
+        return max(1, min(secs, Config.EMAIL_PROVIDER_MAX_RETRY_AFTER))
+    try:
+        dt = parsedate_to_datetime(raw)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        secs = int((dt - datetime.now(timezone.utc)).total_seconds())
+        return max(1, min(secs, Config.EMAIL_PROVIDER_MAX_RETRY_AFTER))
+    except (TypeError, ValueError):
+        return None
+
 
 class SupabaseAuthError(Exception):
-    def __init__(self, message: str, status_code: int = 400, code: str = ""):
+    def __init__(
+        self,
+        message: str,
+        status_code: int = 400,
+        code: str = "",
+        retry_after: int | None = None,
+    ):
         super().__init__(message)
         self.message = message
         self.status_code = status_code
         self.code = code
+        self.retry_after = retry_after
 
 
 def is_configured() -> bool:
@@ -83,12 +115,24 @@ def _request(
             or f"Authentication request failed ({exc.code})."
         )
         code = str(body.get("error_code") or body.get("code") or "")
-        raise SupabaseAuthError(str(msg), status_code=exc.code, code=code) from exc
+        retry_after = _parse_retry_after(exc.headers.get("Retry-After") if exc.headers else None)
+        raise SupabaseAuthError(
+            str(msg),
+            status_code=exc.code,
+            code=code,
+            retry_after=retry_after,
+        ) from exc
     except urllib.error.URLError as exc:
         raise SupabaseAuthError(
             "Unable to reach Supabase authentication service. Please check SUPABASE_URL and network access.",
             status_code=503,
             code="supabase_unreachable",
+        ) from exc
+    except TimeoutError as exc:
+        raise SupabaseAuthError(
+            "Supabase authentication service timed out. Please try again.",
+            status_code=504,
+            code="supabase_timeout",
         ) from exc
 
 
@@ -123,6 +167,15 @@ def refresh_session(refresh_token: str) -> dict[str, Any]:
         method="POST",
         payload={"refresh_token": refresh_token},
     )
+
+
+def resend_signup_confirmation(email: str, email_redirect_to: str = "") -> dict[str, Any]:
+    """Request Supabase Auth to resend a signup verification email (/auth/v1/resend)."""
+    path = "/auth/v1/resend"
+    if email_redirect_to:
+        from urllib.parse import quote
+        path = f"{path}?redirect_to={quote(email_redirect_to, safe='')}"
+    return _request(path, method="POST", payload={"type": "signup", "email": email})
 
 
 def send_password_recovery(email: str, redirect_to: str = "") -> dict[str, Any]:

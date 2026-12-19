@@ -40,6 +40,16 @@ document.querySelectorAll('[data-logout-btn]').forEach((btn) => {
   btn.addEventListener('click', async (e) => {
     e.preventDefault();
     try {
+      try {
+        const [{ signOut }, { auth, EMAIL_FOR_SIGNIN_KEY }] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),
+          import('./firebase-config.js'),
+        ]);
+        window.localStorage.removeItem(EMAIL_FOR_SIGNIN_KEY);
+        await signOut(auth);
+      } catch {
+        // Safe fallback if user signed in with Supabase or Firebase SDK is unreachable
+      }
       await apiFetch('/api/auth/logout', { method: 'POST' });
       window.location.href = '/login';
     } catch (err) {

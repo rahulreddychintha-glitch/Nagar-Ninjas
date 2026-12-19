@@ -36,7 +36,16 @@ export async function apiFetch(url, options = {}) {
     data = {};
   }
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    const err = new Error(data.error || `Request failed (${res.status})`);
+    err.status = res.status;
+    err.code = data.code || '';
+    const headerRetry = parseInt(res.headers.get('Retry-After') || '', 10);
+    const bodyRetry = parseInt(data.retry_after ?? '', 10);
+    err.retryAfter = Number.isFinite(bodyRetry) && bodyRetry > 0
+      ? bodyRetry
+      : (Number.isFinite(headerRetry) && headerRetry > 0 ? headerRetry : null);
+    err.data = data;
+    throw err;
   }
   return data;
 }

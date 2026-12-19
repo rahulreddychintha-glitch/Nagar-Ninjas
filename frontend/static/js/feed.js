@@ -11,91 +11,63 @@ const feedCountLabel = document.getElementById('feed-count-label');
 
 function buildRecordCard(r) {
   const img = (r.image_paths && r.image_paths[0]) || '/static/images/issue_other_1.svg';
-  const isAnon = r.author.username === 'anonymous_citizen';
-  const effBand = r.effective_priority_band || r.ai_priority_band;
-  const deptLabel = r.assigned_department ? r.assigned_department : 'Unassigned';
-  const affectedLabel = r.people_affected ? `${r.people_affected}` : 'Not specified';
+  const handle = r.anonymous_username || r.author?.public_handle || r.author?.username || 'anonymous_citizen';
+  const locality = r.locality || r.city || r.location || 'Local area';
+  const initials = (handle.replace(/^ninja_/, '').slice(0, 2) || 'NN').toUpperCase();
 
   const mediaHtml = r.video_path
     ? `<video src="${escapeHtml(r.video_path)}" poster="${escapeHtml(img)}" muted loop playsinline preload="metadata" aria-label="${escapeHtml(r.title)}"></video>
-       <span class="media-type-tag">Video evidence</span>`
+       <span class="media-type-tag">Video</span>`
     : `<img src="${escapeHtml(img)}" alt="${escapeHtml(r.title)}" loading="lazy" />`;
 
-  const reporterHtml = isAnon
-    ? `<span class="record-reporter"><i class="fa-solid fa-user-secret" aria-hidden="true"></i> Anonymous Citizen</span>`
-    : `<a href="/profile/${encodeURIComponent(r.author.username)}" class="record-reporter">
-         <strong>@${escapeHtml(r.author.username)}</strong>
-         ${r.author.is_verified_demo ? '<span class="verified-mark" title="Verified contributor">Verified</span>' : ''}
-       </a>`;
-
   return `
-  <article class="record-card" data-report-id="${r.id}">
-    <header class="record-head">
-      <div class="record-head-left">
-        <span class="record-code">${escapeHtml(r.complaint_code)}</span>
-        <span class="badge badge-cat">${escapeHtml(r.category)}</span>
-        ${r.is_demo ? '<span class="badge badge-demo">DEMO</span>' : ''}
+  <article class="record-card social-post" data-report-id="${r.id}">
+    <header class="post-head">
+      <div class="post-author">
+        <a href="/profile/${encodeURIComponent(handle)}" class="avatar avatar-sm avatar-anon" aria-hidden="true">${escapeHtml(initials)}</a>
+        <div class="post-author-meta">
+          <a href="/profile/${encodeURIComponent(handle)}" class="post-handle">@${escapeHtml(handle)}</a>
+          <span class="post-sub">${escapeHtml(locality)} &middot; ${timeAgo(r.created_at)}</span>
+        </div>
       </div>
-      <span class="${statusClass(r.status)}" title="Official authority status">${escapeHtml(r.status)}</span>
+      <span class="${statusClass(r.status)}" title="Official status">${escapeHtml(r.status)}</span>
     </header>
 
-    <div class="record-content">
-      <h2 class="record-title">
-        <a href="/reports/${r.id}">${escapeHtml(r.title)}</a>
-      </h2>
-      <div class="record-byline">
-        ${reporterHtml}
-        <span aria-hidden="true">&middot;</span>
-        <span>${escapeHtml(r.location)}${r.exact_location_protected ? ' (approx.)' : ''}</span>
-        <span aria-hidden="true">&middot;</span>
-        <span>${timeAgo(r.created_at)}</span>
-      </div>
-      <p class="record-desc">${escapeHtml(r.description)}</p>
-    </div>
-
-    <a href="/reports/${r.id}" class="record-media" aria-label="Open report ${escapeHtml(r.complaint_code)}">
+    <a href="/reports/${r.id}" class="record-media" aria-label="Open complaint ${escapeHtml(r.complaint_code)}">
       ${mediaHtml}
     </a>
 
-    <dl class="record-meta-grid">
-      <div>
-        <dt>AI Triage Estimate</dt>
-        <dd>
-          <span class="${bandClass(effBand)}">${escapeHtml(effBand)}</span>
-          <span class="record-score">${r.ai_priority_score}/100${r.ai_override_band ? ' &middot; Reviewed' : ''}</span>
-        </dd>
-      </div>
-      <div>
-        <dt>Assigned Authority</dt>
-        <dd>${escapeHtml(deptLabel)}</dd>
-      </div>
-      <div>
-        <dt>Reported Impact</dt>
-        <dd style="text-transform:capitalize;">${escapeHtml(affectedLabel)}${r.duration_days ? ` &middot; ${r.duration_days}d open` : ''}</dd>
-      </div>
-    </dl>
-
-    <footer class="record-footer">
+    <div class="post-actions-bar">
       <div class="record-actions">
-        <button class="rec-action ${r.liked ? 'liked' : ''}" data-like-btn="${r.id}" type="button" aria-pressed="${r.liked ? 'true' : 'false'}">
+        <button class="rec-action ${r.liked ? 'liked' : ''}" data-like-btn="${r.id}" type="button" aria-pressed="${r.liked ? 'true' : 'false'}" aria-label="Support issue">
           <i class="${r.liked ? 'fa-solid' : 'fa-regular'} fa-heart" aria-hidden="true"></i>
           <span data-likes-count="${r.id}">${r.likes_count}</span>
         </button>
-        <a class="rec-action" href="/reports/${r.id}#comments">
+        <a class="rec-action" href="/reports/${r.id}#comments" aria-label="View discussion">
           <i class="fa-regular fa-comment" aria-hidden="true"></i>
           <span>${r.comments_count}</span>
         </a>
         <button class="rec-action" data-share-btn="${r.id}" data-share-title="${escapeHtml(r.title)}" type="button" aria-label="Share link">
-          <i class="fa-regular fa-share-from-square" aria-hidden="true"></i>
-          <span>Share</span>
-        </button>
-        <button class="rec-action ${r.saved ? 'saved' : ''}" data-save-btn="${r.id}" type="button" aria-pressed="${r.saved ? 'true' : 'false'}">
-          <i class="${r.saved ? 'fa-solid' : 'fa-regular'} fa-bookmark" aria-hidden="true"></i>
-          <span>${r.saved ? 'Saved' : 'Save'}</span>
+          <i class="fa-regular fa-paper-plane" aria-hidden="true"></i>
         </button>
       </div>
-      <a href="/reports/${r.id}" class="record-detail-link">View record &amp; timeline &rarr;</a>
-    </footer>
+      <button class="rec-action ${r.saved ? 'saved' : ''}" data-save-btn="${r.id}" type="button" aria-pressed="${r.saved ? 'true' : 'false'}" aria-label="Save post">
+        <i class="${r.saved ? 'fa-solid' : 'fa-regular'} fa-bookmark" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div class="post-body">
+      <div class="post-tags">
+        <span class="badge badge-cat">${escapeHtml(r.category)}</span>
+        ${r.verification_status ? `<span class="badge badge-anon">${escapeHtml(r.verification_status)}</span>` : ''}
+        ${r.is_demo ? '<span class="badge badge-demo">DEMO</span>' : ''}
+      </div>
+      <h2 class="record-title" style="margin:6px 0 4px;font-size:16px;">
+        <a href="/reports/${r.id}">${escapeHtml(r.title)}</a>
+      </h2>
+      <p class="record-desc" style="margin:0 0 8px;">${escapeHtml(r.description)}</p>
+      <a href="/reports/${r.id}" class="record-detail-link" style="font-size:13px;">View details &amp; updates &rarr;</a>
+    </div>
   </article>`;
 }
 

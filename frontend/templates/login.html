@@ -54,8 +54,28 @@
         </div>
 
         <div id="login-error" class="form-error" role="alert" aria-live="polite"></div>
+        <button id="resend-verification-btn" type="button" class="btn btn-outline btn-block" style="display:none;margin-bottom:10px;">Resend verification email</button>
         <button id="login-submit-btn" type="submit" class="btn btn-primary btn-block">Sign in</button>
       </form>
+
+      {% if firebase_configured %}
+      <div style="display:flex;align-items:center;gap:10px;margin:18px 0 14px;color:var(--text-muted);font-size:12px;">
+        <span style="flex:1;height:1px;background:var(--border);"></span>
+        <span>OR SIGN IN WITH EMAIL LINK</span>
+        <span style="flex:1;height:1px;background:var(--border);"></span>
+      </div>
+
+      <form id="firebase-magic-form" novalidate>
+        <div class="form-group">
+          <label for="magic-email">Passwordless Email Sign-In</label>
+          <input id="magic-email" type="email" class="input" autocomplete="email" placeholder="you@example.com" required />
+          <span class="hint" style="font-size:12px;">No password needed — we'll email you a secure one-click link via Firebase Auth.</span>
+        </div>
+        <div id="magic-error" class="form-error" role="alert" aria-live="polite"></div>
+        <div id="magic-status" role="status" aria-live="polite" style="display:none;background:var(--success-bg);color:var(--success);border:1px solid var(--success-border);border-radius:var(--radius-sm);padding:10px 12px;font-size:13px;margin-bottom:10px;"></div>
+        <button id="magic-send-btn" type="submit" class="btn btn-outline btn-block">Send sign-in link</button>
+      </form>
+      {% endif %}
 
       <p style="text-align:center;margin-top:20px;font-size:14px;color:var(--text-secondary);">
         Don't have an account? <a href="/signup" style="color:var(--brand);font-weight:600;">Create an account</a>
@@ -64,13 +84,60 @@
   </main>
   <div id="toast-root" role="status" aria-live="polite"></div>
 
+  <script>
+    window.NN_FIREBASE_CONFIG = {{ firebase_config | tojson }};
+  </script>
+  {% if firebase_configured %}
+  <script type="module" src="{{ url_for('static', filename='js/login.js') }}"></script>
+  {% endif %}
   <script type="module">
     import { apiFetch, showToast } from '/static/js/api.js';
     const form = document.getElementById('login-form');
     const errEl = document.getElementById('login-error');
     const submitBtn = document.getElementById('login-submit-btn');
+    const resendBtn = document.getElementById('resend-verification-btn');
     const pwInput = document.getElementById('password');
     const toggleBtn = document.getElementById('toggle-pw-btn');
+    let resendTimer = null;
+
+    function startResendCooldown(seconds = 60) {
+      let left = Math.max(1, Math.ceil(seconds));
+      resendBtn.disabled = true;
+      resendBtn.textContent = `Resend verification email (${left}s)`;
+      if (resendTimer) clearInterval(resendTimer);
+      resendTimer = setInterval(() => {
+        left -= 1;
+        if (left <= 0) {
+          clearInterval(resendTimer);
+          resendTimer = null;
+          resendBtn.disabled = false;
+          resendBtn.textContent = 'Resend verification email';
+        } else {
+          resendBtn.textContent = `Resend verification email (${left}s)`;
+        }
+      }, 1000);
+    }
+
+    resendBtn.addEventListener('click', async () => {
+      const email = document.getElementById('email').value.trim().toLowerCase();
+      if (!email) {
+        errEl.textContent = 'Enter your email address first to resend verification.';
+        return;
+      }
+      resendBtn.disabled = true;
+      resendBtn.textContent = 'Sending...';
+      try {
+        const r = await apiFetch('/api/auth/resend-verification', {
+          method: 'POST',
+          body: { email },
+        });
+        showToast(r.message || 'Verification email sent!', 'success');
+        startResendCooldown(r.resend_after || 60);
+      } catch (err) {
+        errEl.textContent = err.message || 'Unable to resend verification email right now.';
+        startResendCooldown(err.retryAfter || 30);
+      }
+    });
 
     toggleBtn.addEventListener('click', () => {
       const show = pwInput.type === 'password';
@@ -82,6 +149,7 @@
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       errEl.textContent = '';
+      resendBtn.style.display = 'none';
       submitBtn.disabled = true;
       submitBtn.textContent = 'Signing in...';
       try {
@@ -102,6 +170,9 @@
         }
       } catch (err) {
         errEl.textContent = err.message;
+        if (err.status === 403 && (err.message || '').toLowerCase().includes('verify your email')) {
+          resendBtn.style.display = 'block';
+        }
         submitBtn.disabled = false;
         submitBtn.textContent = 'Sign in';
       }

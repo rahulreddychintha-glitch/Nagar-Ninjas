@@ -3,26 +3,22 @@
 {% block content %}
 <div class="page-wrap">
   <div class="home-grid">
-    <!-- Central Civic Record Feed -->
-    <section aria-label="Civic issue records">
+    <!-- Central Civic Social Feed -->
+    <section aria-label="Civic issue feed">
       <div class="feed-header-row">
         <div>
-          <h1>Public Issue Register</h1>
-          <p class="hint" style="margin:2px 0 0;">Community-submitted civic records with rule-based AI triage estimates and authority status tracking.</p>
+          <h1 style="font-size:21px;font-weight:700;letter-spacing:-0.02em;">Community Feed</h1>
+          <p class="hint" style="margin:2px 0 0;font-size:13px;">Anonymous local issues &amp; verified civic updates.</p>
         </div>
-        <a href="/create" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus" aria-hidden="true"></i> File Report</a>
+        <a href="/create" class="btn btn-navy btn-sm" style="border-radius:999px;padding:7px 14px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          Report
+        </a>
       </div>
 
-      <div class="notice-banner" role="note">
-        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-        <span>
-          <strong>Assessment Disclosure:</strong> AI urgency scores are automated triage estimates — not verified facts or official rulings. Records tagged <strong>DEMO</strong> are sample entries.
-        </span>
-      </div>
-
-      <!-- Restrained Tabbed Category Filter -->
+      <!-- Clean Horizontal Category Pills -->
       <div class="cat-tabs" id="category-stories" role="tablist" aria-label="Filter by issue category">
-        <button class="cat-tab active" data-category="All" role="tab" aria-selected="true" type="button">All Categories</button>
+        <button class="cat-tab active" data-category="All" role="tab" aria-selected="true" type="button">All</button>
         <button class="cat-tab" data-category="Roads" role="tab" aria-selected="false" type="button">Roads</button>
         <button class="cat-tab" data-category="Water" role="tab" aria-selected="false" type="button">Water</button>
         <button class="cat-tab" data-category="Electricity" role="tab" aria-selected="false" type="button">Electricity</button>
@@ -32,19 +28,19 @@
         <button class="cat-tab" data-category="Other" role="tab" aria-selected="false" type="button">Other</button>
       </div>
 
-      <!-- Sort Control Bar -->
+      <!-- Minimal Sort Control Bar -->
       <div class="feed-sort-bar">
         <div class="segmented-bar" id="feed-sort-chips" role="group" aria-label="Sort reports">
           <button class="seg-btn active" data-sort="latest" type="button">Latest</button>
-          <button class="seg-btn" data-sort="critical" type="button">Highest Urgency</button>
-          <button class="seg-btn" data-sort="trending" type="button">Most Supported</button>
+          <button class="seg-btn" data-sort="critical" type="button">Urgency</button>
+          <button class="seg-btn" data-sort="trending" type="button">Supported</button>
           <button class="seg-btn" data-sort="nearby" type="button">Nearby</button>
         </div>
-        <span class="hint" id="feed-count-label" style="font-size:12.5px;">Loading records...</span>
+        <span class="hint" id="feed-count-label" style="font-size:12px;">Loading...</span>
       </div>
 
       <div id="feed-container">
-        <div class="card empty-state"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><p>Loading civic issue records...</p></div>
+        <div class="card empty-state"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><p>Loading community feed...</p></div>
       </div>
     </section>
 
@@ -53,10 +49,10 @@
       <div class="rail-section">
         <div class="flex items-center justify-between gap-2">
           <a href="/profile" class="flex items-center gap-3" style="min-width:0;">
-            <div class="avatar avatar-sm" aria-hidden="true">{{ (current_user.full_name or 'NN')[:2] }}</div>
+            <div class="avatar avatar-sm avatar-anon" aria-hidden="true">NN</div>
             <div style="min-width:0;">
-              <strong style="display:block;font-size:13.5px;color:var(--navy);">{{ current_user.full_name }}</strong>
-              <span class="hint" style="font-size:12px;">@{{ current_user.username }} &bull; {{ current_user.role | capitalize }}</span>
+              <strong style="display:block;font-size:13.5px;color:var(--navy);">{{ current_user.public_display_name or 'Anonymous Citizen' }}</strong>
+              <span class="hint" style="font-size:12px;">@{{ current_user.public_handle or current_user.username }}</span>
             </div>
           </a>
           <a href="/settings" class="btn-ghost btn-sm" style="font-size:12px;">Settings</a>

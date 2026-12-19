@@ -3,6 +3,11 @@
 .env.*
 !.env.example
 
+# Firebase Admin / Google Cloud service account keys (NEVER commit)
+*firebase-adminsdk*.json
+serviceAccountKey.json
+service-account*.json
+
 # Python
 __pycache__/
 *.py[cod]

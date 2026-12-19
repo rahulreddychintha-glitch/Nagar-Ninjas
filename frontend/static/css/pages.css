@@ -121,18 +121,18 @@
   box-shadow: var(--shadow-md);
 }
 
-/* ---------- Home Feed Layout (Structured Civic Register) ---------- */
+/* ---------- Home Feed Layout (Instagram-Inspired Civic Social) ---------- */
 .home-grid {
   display: grid;
-  grid-template-columns: minmax(0, 720px) 300px;
-  gap: 28px;
+  grid-template-columns: minmax(0, 600px) 290px;
+  gap: 40px;
   justify-content: center;
   align-items: start;
 }
 
 .feed-header-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 14px;
@@ -141,32 +141,36 @@
 
 .cat-tabs {
   display: flex;
-  gap: 2px;
+  gap: 8px;
   overflow-x: auto;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 12px;
+  padding: 2px 0 10px;
+  margin-bottom: 10px;
   scrollbar-width: none;
 }
 .cat-tabs::-webkit-scrollbar { display: none; }
 
 .cat-tab {
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  padding: 10px 13px;
-  font-size: 13.5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: color 0.12s ease, border-color 0.12s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
-.cat-tab:hover { color: var(--navy); }
-.cat-tab.active {
+.cat-tab:hover {
+  background: var(--surface-alt);
   color: var(--navy);
+}
+.cat-tab.active {
+  background: var(--navy);
+  color: #fff;
+  border-color: var(--navy);
   font-weight: 600;
-  border-bottom-color: var(--brand);
 }
 
 .feed-sort-bar {
@@ -180,39 +184,129 @@
 
 .segmented-bar {
   display: inline-flex;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  overflow: hidden;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-alt);
+  gap: 2px;
 }
 
 .seg-btn {
   background: transparent;
   border: none;
-  border-right: 1px solid var(--border);
-  padding: 6px 12px;
-  min-height: 34px;
+  border-radius: 999px;
+  padding: 5px 12px;
+  min-height: 30px;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
 }
-.seg-btn:last-child { border-right: none; }
-.seg-btn:hover { background: var(--surface-alt); color: var(--navy); }
+.seg-btn:hover { color: var(--navy); }
 .seg-btn.active {
-  background: var(--navy);
-  color: #fff;
+  background: var(--surface);
+  color: var(--navy);
   font-weight: 600;
+  box-shadow: var(--shadow-sm);
 }
 
-/* ---------- Structured Civic Record Card ---------- */
+/* ---------- Social Post Card ---------- */
 .record-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  margin-bottom: 16px;
+  margin-bottom: 20px;
   overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.post-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.post-author {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.post-author-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.post-handle {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--navy);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.post-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.post-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 4px;
+}
+
+.post-actions-bar .rec-action {
+  padding: 6px 8px;
+  font-size: 17px;
+  color: var(--navy);
+}
+
+.post-actions-bar .rec-action span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.post-body {
+  padding: 2px 14px 14px;
+}
+
+.post-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1020px) {
+  .home-grid {
+    grid-template-columns: minmax(0, 600px);
+    gap: 20px;
+  }
+  .home-aside { display: none; }
+}
+
+@media (max-width: 640px) {
+  .record-card.social-post {
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    margin-left: -14px;
+    margin-right: -14px;
+    margin-bottom: 12px;
+  }
 }
 
 .record-head {

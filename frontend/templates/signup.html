@@ -139,11 +139,43 @@
 
     let isSubmitting = false;
     let cooldownTimer = null;
+    let resendTimer = null;
+    let lastAttemptKey = null;
+    let lastAttemptSignature = '';
+
+    function generateIdempotencyKey() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+      }
+      return `nn-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+    }
+
+    function formatCountdown(seconds) {
+      const s = Math.max(0, Math.ceil(seconds));
+      if (s >= 60) {
+        const m = Math.floor(s / 60);
+        const rem = s % 60;
+        return `${m}m ${String(rem).padStart(2, '0')}s`;
+      }
+      return `${s}s`;
+    }
+
+    function setSubmitLoading(loading) {
+      submitBtn.disabled = loading;
+      if (loading) {
+        submitBtn.setAttribute('aria-busy', 'true');
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true" style="margin-right:8px;"></i>Creating account...';
+      } else {
+        submitBtn.removeAttribute('aria-busy');
+        submitBtn.textContent = 'Create Account';
+      }
+    }
 
     function startRateLimitCooldown(seconds = 60) {
-      let remaining = seconds;
+      let remaining = Math.max(1, Math.ceil(seconds));
       submitBtn.disabled = true;
-      submitBtn.textContent = `Please wait (${remaining}s)`;
+      submitBtn.removeAttribute('aria-busy');
+      submitBtn.textContent = `Retry in ${formatCountdown(remaining)}`;
       if (cooldownTimer) clearInterval(cooldownTimer);
       cooldownTimer = setInterval(() => {
         remaining -= 1;
@@ -153,9 +185,66 @@
           submitBtn.disabled = false;
           submitBtn.textContent = 'Create Account';
         } else {
-          submitBtn.textContent = `Please wait (${remaining}s)`;
+          submitBtn.textContent = `Retry in ${formatCountdown(remaining)}`;
         }
       }, 1000);
+    }
+
+    function renderVerificationScreen(message, email, resendAfter = 60) {
+      form.innerHTML = `
+        <div style="background:var(--success-bg);color:var(--success);border:1px solid var(--success-border);border-radius:var(--radius-sm);padding:16px;text-align:center;">
+          <i class="fa-regular fa-envelope-open" aria-hidden="true" style="font-size:22px;margin-bottom:6px;"></i>
+          <strong style="display:block;margin-bottom:6px;">Verify your email address</strong>
+          <p id="verify-status-msg" style="margin:0;font-size:13.5px;"></p>
+        </div>
+        <div id="resend-error" class="form-error" role="alert" aria-live="polite" style="margin-top:10px;"></div>
+        <button id="resend-verify-btn" type="button" class="btn btn-outline btn-block mt-3" disabled>
+          Resend verification email (${formatCountdown(resendAfter)})
+        </button>
+        <a href="/login" class="btn btn-primary btn-block mt-3">Go to Sign In</a>
+      `;
+      document.getElementById('verify-status-msg').textContent = message;
+
+      const resendBtn = document.getElementById('resend-verify-btn');
+      const resendErr = document.getElementById('resend-error');
+      const startResendCooldown = (secs) => {
+        let left = Math.max(1, Math.ceil(secs));
+        resendBtn.disabled = true;
+        resendBtn.textContent = `Resend verification email (${formatCountdown(left)})`;
+        if (resendTimer) clearInterval(resendTimer);
+        resendTimer = setInterval(() => {
+          left -= 1;
+          if (left <= 0) {
+            clearInterval(resendTimer);
+            resendTimer = null;
+            resendBtn.disabled = false;
+            resendBtn.textContent = 'Resend verification email';
+          } else {
+            resendBtn.textContent = `Resend verification email (${formatCountdown(left)})`;
+          }
+        }, 1000);
+      };
+
+      startResendCooldown(resendAfter);
+
+      resendBtn.addEventListener('click', async () => {
+        if (resendBtn.disabled) return;
+        resendErr.textContent = '';
+        resendBtn.disabled = true;
+        resendBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true" style="margin-right:6px;"></i>Sending...';
+        try {
+          const r = await apiFetch('/api/auth/resend-verification', {
+            method: 'POST',
+            body: { email },
+          });
+          document.getElementById('verify-status-msg').textContent = r.message || 'Verification email sent.';
+          showToast(r.queued ? 'Verification email queued for delivery.' : 'Verification email sent!', 'success');
+          startResendCooldown(r.resend_after || 60);
+        } catch (err) {
+          resendErr.textContent = err.message || 'Unable to resend verification email right now.';
+          startResendCooldown(err.retryAfter || 30);
+        }
+      });
     }
 
     form.addEventListener('submit', async (e) => {
@@ -174,6 +263,10 @@
       const username = userCheck.value;
       usernameInput.value = username;
 
+      const full_name = document.getElementById('full_name').value.trim();
+      const email = document.getElementById('email').value.trim().toLowerCase();
+      const mobile_number = document.getElementById('mobile_number').value.trim();
+      const location = document.getElementById('location').value.trim();
       const password = document.getElementById('password').value;
       const confirm_password = document.getElementById('confirm_password').value;
       if (password !== confirm_password) {
@@ -184,49 +277,64 @@
         errEl.textContent = 'Please accept the Terms of Use and Privacy Policy to continue.';
         return;
       }
+
+      // Reuse the same idempotency key for accidental retries of identical payload
+      const signature = `${email}|${username}|${full_name}`;
+      if (!lastAttemptKey || lastAttemptSignature !== signature) {
+        lastAttemptKey = generateIdempotencyKey();
+        lastAttemptSignature = signature;
+      }
+
       isSubmitting = true;
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Creating account...';
+      setSubmitLoading(true);
       try {
         const res = await apiFetch('/api/auth/signup', {
           method: 'POST',
+          headers: { 'Idempotency-Key': lastAttemptKey },
           body: {
-            full_name: document.getElementById('full_name').value.trim(),
+            full_name,
             username,
-            email: document.getElementById('email').value.trim(),
-            mobile_number: document.getElementById('mobile_number').value.trim(),
-            location: document.getElementById('location').value.trim(),
+            email,
+            mobile_number,
+            location,
             password,
             confirm_password,
             accepted_terms: true,
           },
         });
+        lastAttemptKey = null;
         if (res.requires_verification) {
-          form.innerHTML = `
-            <div style="background:var(--success-bg);color:var(--success);border:1px solid var(--success-border);border-radius:var(--radius-sm);padding:14px;text-align:center;">
-              <strong style="display:block;margin-bottom:6px;">Verify your email address</strong>
-              <p style="margin:0;font-size:13.5px;">${res.message}</p>
-            </div>
-            <a href="/login" class="btn btn-primary btn-block mt-3">Go to Sign In</a>
-          `;
+          renderVerificationScreen(
+            res.message || 'Account created! Please check your inbox for the verification link.',
+            res.email || email,
+            res.resend_after || 60,
+          );
           return;
         }
         showToast('Account created! Welcome to Nagar Ninjas.', 'success');
         window.location.href = '/home';
       } catch (err) {
         const msg = err.message || 'Unable to complete registration. Please try again.';
+        const code = err.code || '';
         if (msg.toLowerCase().includes('username')) {
           usernameErrEl.textContent = msg;
           usernameInput.setAttribute('aria-invalid', 'true');
           usernameInput.focus();
+          lastAttemptKey = null;
         } else {
           errEl.textContent = msg;
         }
-        if (msg.toLowerCase().includes('temporarily limited') || msg.toLowerCase().includes('rate limit')) {
-          startRateLimitCooldown(60);
+        if (
+          err.status === 429 ||
+          code === 'over_email_send_rate_limit' ||
+          code === 'email_cooldown' ||
+          code === 'ip_rate_limited' ||
+          msg.toLowerCase().includes('temporarily busy') ||
+          msg.toLowerCase().includes('rate limit')
+        ) {
+          startRateLimitCooldown(err.retryAfter || 60);
         } else {
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'Create Account';
+          setSubmitLoading(false);
         }
       } finally {
         isSubmitting = false;

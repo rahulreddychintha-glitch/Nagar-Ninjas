@@ -50,6 +50,12 @@ def reset_password_page():
     return render_template("reset_password.html")
 
 
+@pages_bp.route("/finish-sign-in")
+@pages_bp.route("/finishSignIn.html")
+def finish_sign_in_page():
+    return render_template("finish_sign_in.html")
+
+
 @pages_bp.route("/home")
 @login_required
 def home_page():

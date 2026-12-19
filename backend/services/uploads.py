@@ -3,6 +3,7 @@ from pathlib import Path
 from werkzeug.utils import secure_filename
 
 from config import AVATAR_UPLOAD_DIR, Config, IMAGE_UPLOAD_DIR, VIDEO_UPLOAD_DIR
+from backend.services.privacy import strip_image_metadata
 
 
 def _ext(filename: str) -> str:
@@ -53,7 +54,11 @@ def save_image_upload(file_storage, target_dir: Path | None = None, prefix: str 
     out_dir = target_dir or IMAGE_UPLOAD_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
     filename = f"{prefix}_{uuid.uuid4().hex[:16]}.{ext}"
-    file_storage.save(out_dir / filename)
+    # Strip EXIF/GPS/XMP/comment metadata before writing to disk
+    file_storage.stream.seek(0)
+    raw_bytes = file_storage.stream.read()
+    cleaned_bytes = strip_image_metadata(raw_bytes, ext)
+    (out_dir / filename).write_bytes(cleaned_bytes)
     folder = "avatars" if out_dir == AVATAR_UPLOAD_DIR else "images"
     return f"/static/uploads/{folder}/{filename}"
 

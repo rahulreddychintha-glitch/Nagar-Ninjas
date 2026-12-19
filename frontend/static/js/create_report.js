@@ -130,6 +130,47 @@ document.getElementById('detect-loc-btn').addEventListener('click', () => {
   );
 });
 
+const privacyWarnBox = document.getElementById('privacy-warning-box');
+let privacyScreenTimer = null;
+
+async function runPrivacyScreen() {
+  if (!privacyWarnBox) return;
+  const title = (document.getElementById('title')?.value || '').trim();
+  const description = (document.getElementById('description')?.value || '').trim();
+  const additional_info = (document.getElementById('additional_info')?.value || '').trim();
+  if ((title + description + additional_info).length < 6) {
+    privacyWarnBox.style.display = 'none';
+    privacyWarnBox.innerHTML = '';
+    return;
+  }
+  try {
+    const res = await apiFetch('/api/privacy/screen', {
+      method: 'POST',
+      body: { title, description, additional_info },
+    });
+    const warnings = res.pii_warnings || [];
+    if (warnings.length) {
+      privacyWarnBox.style.display = 'block';
+      privacyWarnBox.innerHTML = `<strong><i class="fa-solid fa-shield-halved"></i> Privacy warning:</strong><ul style="margin:6px 0 0;padding-left:18px;">${warnings.map((w) => `<li>${w.message.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</li>`).join('')}</ul>`;
+    } else {
+      privacyWarnBox.style.display = 'none';
+      privacyWarnBox.innerHTML = '';
+    }
+  } catch {
+    // Non-blocking warning check
+  }
+}
+
+['title', 'description', 'additional_info'].forEach((id) => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener('input', () => {
+      clearTimeout(privacyScreenTimer);
+      privacyScreenTimer = setTimeout(runPrivacyScreen, 450);
+    });
+  }
+});
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   errEl.textContent = '';

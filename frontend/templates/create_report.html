@@ -56,6 +56,27 @@
         </div>
       </div>
 
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label for="state">State</label>
+          <input id="state" name="state" class="input" placeholder="e.g., Andhra Pradesh" />
+        </div>
+        <div class="form-group">
+          <label for="district">District</label>
+          <input id="district" name="district" class="input" placeholder="e.g., Guntur" />
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label for="city">City / Town</label>
+          <input id="city" name="city" class="input" placeholder="e.g., Guntur" />
+        </div>
+        <div class="form-group">
+          <label for="locality">Locality / Area</label>
+          <input id="locality" name="locality" class="input" placeholder="e.g., Brodipet" />
+        </div>
+      </div>
+
       <div class="form-group">
         <label for="address">Street Address / Landmark</label>
         <input id="address" name="address" class="input" placeholder="e.g., Brodipet 3rd Lane, opposite pharmacy" />
@@ -72,13 +93,14 @@
           <span>Flag as active public safety or health hazard</span>
         </label>
         <label class="flex items-center gap-2" style="cursor:pointer;margin-bottom:0;">
-          <input id="is_anonymous" name="is_anonymous" type="checkbox" />
-          <span>Post anonymously to the public feed <span class="hint">(your identity stays visible only to authorized moderators &amp; admins)</span></span>
+          <input id="is_anonymous" name="is_anonymous" type="checkbox" checked />
+          <span>Post anonymously to the public feed <span class="hint">(recommended — only your anonymous public handle is shown; email/phone/real name are never public)</span></span>
         </label>
       </div>
       <p class="hint" style="margin:-6px 0 12px;font-size:12px;">
-        <i class="fa-solid fa-lock"></i> Location privacy: only your approximate city/area is shown publicly. Exact street addresses and GPS coordinates are restricted to authorized personnel.
+        <i class="fa-solid fa-lock"></i> Privacy protection: exact street addresses and GPS coordinates are restricted to authorized personnel, and EXIF/GPS metadata is stripped from uploaded photos automatically.
       </p>
+      <div id="privacy-warning-box" role="alert" aria-live="polite" style="display:none;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:12px;"></div>
 
       <input type="hidden" id="latitude" name="latitude" />
       <input type="hidden" id="longitude" name="longitude" />

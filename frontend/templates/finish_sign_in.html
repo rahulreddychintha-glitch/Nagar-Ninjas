@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token }}" />
+  <title>Completing Sign In — Nagar Ninjas</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}" />
+</head>
+<body>
+  <main class="auth-wrapper">
+    <div class="auth-card" style="text-align:center;">
+      <div style="margin-bottom:20px;">
+        <a href="/" class="brand-logo" style="justify-content:center;">
+          <span class="brand-mark" aria-hidden="true">NN</span>
+          <span>
+            Nagar Ninjas
+            <span class="brand-sub" style="text-align:left;">Civic AI Platform</span>
+          </span>
+        </a>
+      </div>
+
+      <div id="finish-status-box">
+        <i id="finish-spinner" class="fa-solid fa-spinner fa-spin" aria-hidden="true" style="font-size:26px;color:var(--brand);margin-bottom:12px;"></i>
+        <h1 id="finish-status-title" style="font-size:20px;margin:0 0 8px;">Verifying your sign-in link…</h1>
+        <p id="finish-status-text" class="hint" style="margin:0;">Please wait a moment while we confirm your identity.</p>
+      </div>
+
+      <form id="confirm-email-form" style="display:none;text-align:left;margin-top:18px;" novalidate>
+        <div class="form-group">
+          <label for="confirm-email-input">Email Address</label>
+          <input id="confirm-email-input" type="email" class="input" autocomplete="email" placeholder="you@example.com" required />
+        </div>
+        <button id="confirm-email-btn" type="submit" class="btn btn-primary btn-block">Verify &amp; Sign In</button>
+      </form>
+
+      <div id="finish-error" class="form-error" role="alert" aria-live="polite" style="display:none;margin-top:14px;"></div>
+      <a id="back-to-login" href="/login" class="btn btn-primary btn-block mt-3" style="display:none;">Back to Sign In</a>
+    </div>
+  </main>
+  <div id="toast-root" role="status" aria-live="polite"></div>
+
+  <script>
+    window.NN_FIREBASE_CONFIG = {{ firebase_config | tojson }};
+  </script>
+  <script type="module" src="{{ url_for('static', filename='js/finishSignIn.js') }}"></script>
+</body>
+</html>

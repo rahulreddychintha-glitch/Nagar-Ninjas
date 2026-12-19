@@ -95,14 +95,38 @@ class Config:
     SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
     SUPABASE_REDIRECT_URL = os.environ.get("SUPABASE_REDIRECT_URL", "").strip()
 
+    # Firebase Authentication configuration (public Web SDK values; env-overridable)
+    FIREBASE_API_KEY = os.environ.get("FIREBASE_API_KEY", "AIzaSyBLMVwgzl16c7UkyGDeeCBSS1HQ8TjMUkE").strip()
+    FIREBASE_AUTH_DOMAIN = os.environ.get("FIREBASE_AUTH_DOMAIN", "nagar-ninjas.firebaseapp.com").strip()
+    FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "nagar-ninjas").strip()
+    FIREBASE_STORAGE_BUCKET = os.environ.get("FIREBASE_STORAGE_BUCKET", "nagar-ninjas.firebasestorage.app").strip()
+    FIREBASE_MESSAGING_SENDER_ID = os.environ.get("FIREBASE_MESSAGING_SENDER_ID", "680618050692").strip()
+    FIREBASE_APP_ID = os.environ.get("FIREBASE_APP_ID", "1:680618050692:web:60a2709738e09ccf31aed1").strip()
+    FIREBASE_MEASUREMENT_ID = os.environ.get("FIREBASE_MEASUREMENT_ID", "G-8LH6711S8V").strip()
+    # Server-side only — NEVER expose FIREBASE_SERVICE_ACCOUNT_JSON to templates or browser JS
+    FIREBASE_SERVICE_ACCOUNT_JSON = os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
+
     # Roles for RBAC
     ROLES = ("citizen", "moderator", "government_authority", "admin", "super_admin")
 
-    # Rate limiting (requests per window)
-    LOGIN_RATE_LIMIT = 8
-    LOGIN_RATE_WINDOW_SECONDS = 300
-    SIGNUP_RATE_LIMIT = 10
-    SIGNUP_RATE_WINDOW_SECONDS = 600
+    # Rate limiting (requests per window; env-overridable to match email provider quota)
+    LOGIN_RATE_LIMIT = int(os.environ.get("LOGIN_RATE_LIMIT", "8"))
+    LOGIN_RATE_WINDOW_SECONDS = int(os.environ.get("LOGIN_RATE_WINDOW_SECONDS", "300"))
+    SIGNUP_RATE_LIMIT = int(os.environ.get("SIGNUP_RATE_LIMIT", "20"))
+    SIGNUP_RATE_WINDOW_SECONDS = int(os.environ.get("SIGNUP_RATE_WINDOW_SECONDS", "600"))
+    FORGOT_PASSWORD_RATE_LIMIT = int(os.environ.get("FORGOT_PASSWORD_RATE_LIMIT", "5"))
+    FORGOT_PASSWORD_RATE_WINDOW_SECONDS = int(os.environ.get("FORGOT_PASSWORD_RATE_WINDOW_SECONDS", "600"))
+
+    # Verification email cooldown & background email queue settings
+    # Default 60s aligns with Supabase Auth's default 1 email / 60s per-address limit.
+    # When custom SMTP is configured in Supabase Dashboard, set EMAIL_RESEND_COOLDOWN_SECONDS=30-60.
+    EMAIL_RESEND_COOLDOWN_SECONDS = int(os.environ.get("EMAIL_RESEND_COOLDOWN_SECONDS", "60"))
+    EMAIL_PROVIDER_MAX_RETRY_AFTER = int(os.environ.get("EMAIL_PROVIDER_MAX_RETRY_AFTER", "3600"))
+    EMAIL_QUEUE_ENABLED = os.environ.get("EMAIL_QUEUE_ENABLED", "1") == "1"
+    EMAIL_QUEUE_MAX_ATTEMPTS = int(os.environ.get("EMAIL_QUEUE_MAX_ATTEMPTS", "4"))
+    EMAIL_QUEUE_BASE_BACKOFF_SECONDS = int(os.environ.get("EMAIL_QUEUE_BASE_BACKOFF_SECONDS", "30"))
+    EMAIL_QUEUE_POLL_INTERVAL_SECONDS = float(os.environ.get("EMAIL_QUEUE_POLL_INTERVAL_SECONDS", "5.0"))
+    SIGNUP_IDEMPOTENCY_TTL_SECONDS = int(os.environ.get("SIGNUP_IDEMPOTENCY_TTL_SECONDS", "120"))
 
     # Upload limits (total request limit 60 MB for video evidence)
     MAX_CONTENT_LENGTH = 60 * 1024 * 1024

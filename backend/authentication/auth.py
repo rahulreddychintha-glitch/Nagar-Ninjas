@@ -2,6 +2,7 @@ import hashlib
 import hmac
 import re
 import secrets
+import threading
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
@@ -13,8 +14,10 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from config import Config
 from database.database import get_db, safe_json_loads
 
-# Sliding-window in-memory rate limiter (for single-node/local production; swap with Redis for multi-worker)
+# Thread-safe sliding-window in-memory rate limiter (single-node; swap with Redis for multi-worker)
+_RATE_LOCK = threading.Lock()
 _RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
+_LAST_RATE_PRUNE = 0.0
 
 PASSWORD_LETTER_RE = re.compile(r"[A-Za-z]")
 PASSWORD_DIGIT_RE = re.compile(r"\d")
@@ -36,22 +39,67 @@ def validate_password_strength(password: str) -> tuple[bool, str]:
     return True, ""
 
 
-def check_rate_limit(bucket_key: str, max_attempts: int, window_seconds: int) -> tuple[bool, int]:
-    """Return (allowed, retry_after_seconds)."""
+def _prune_stale_buckets(now: float, max_age: float = 3600.0) -> None:
+    """Drop inactive rate-limit buckets periodically (caller holds _RATE_LOCK)."""
+    global _LAST_RATE_PRUNE
+    if now - _LAST_RATE_PRUNE < 120.0:
+        return
+    _LAST_RATE_PRUNE = now
+    stale_keys = [k for k, q in _RATE_BUCKETS.items() if not q or (now - q[-1]) > max_age]
+    for k in stale_keys:
+        _RATE_BUCKETS.pop(k, None)
+
+
+def peek_rate_limit(bucket_key: str, max_attempts: int, window_seconds: int) -> tuple[bool, int]:
+    """Check whether bucket is currently allowed WITHOUT recording a new attempt."""
     now = time.monotonic()
-    q = _RATE_BUCKETS[bucket_key]
-    cutoff = now - window_seconds
-    while q and q[0] <= cutoff:
-        q.popleft()
-    if len(q) >= max_attempts:
-        retry_after = max(1, int(window_seconds - (now - q[0])))
-        return False, retry_after
-    q.append(now)
-    return True, 0
+    with _RATE_LOCK:
+        _prune_stale_buckets(now)
+        q = _RATE_BUCKETS.get(bucket_key)
+        if not q:
+            return True, 0
+        cutoff = now - window_seconds
+        while q and q[0] <= cutoff:
+            q.popleft()
+        if not q:
+            _RATE_BUCKETS.pop(bucket_key, None)
+            return True, 0
+        if len(q) >= max_attempts:
+            retry_after = max(1, int(window_seconds - (now - q[0])))
+            return False, retry_after
+        return True, 0
+
+
+def check_rate_limit(bucket_key: str, max_attempts: int, window_seconds: int) -> tuple[bool, int]:
+    """Return (allowed, retry_after_seconds) and record the attempt if allowed."""
+    now = time.monotonic()
+    with _RATE_LOCK:
+        _prune_stale_buckets(now)
+        q = _RATE_BUCKETS[bucket_key]
+        cutoff = now - window_seconds
+        while q and q[0] <= cutoff:
+            q.popleft()
+        if len(q) >= max_attempts:
+            retry_after = max(1, int(window_seconds - (now - q[0])))
+            return False, retry_after
+        q.append(now)
+        return True, 0
 
 
 def reset_rate_limit(bucket_key: str) -> None:
-    _RATE_BUCKETS.pop(bucket_key, None)
+    with _RATE_LOCK:
+        _RATE_BUCKETS.pop(bucket_key, None)
+
+
+def mask_email(email: str) -> str:
+    """Mask an email address for privacy-safe structured logs (e.g. a***@gmail.com)."""
+    value = (email or "").strip().lower()
+    if "@" not in value:
+        return "***"
+    local, _, domain = value.partition("@")
+    if len(local) <= 1:
+        return f"*@{domain}"
+    return f"{local[0]}***@{domain}"
 
 
 def get_csrf_token() -> str:
@@ -85,6 +133,15 @@ def is_staff_user(row) -> bool:
     return get_user_role(row) in {"moderator", "government_authority", "admin", "super_admin"}
 
 
+def _unique_public_handle(conn) -> str:
+    from backend.services.privacy import generate_public_handle
+    for _ in range(12):
+        candidate = generate_public_handle("ninja")
+        if not conn.execute("SELECT 1 FROM users WHERE public_handle = ?", (candidate,)).fetchone():
+            return candidate
+    return generate_public_handle("citizen")
+
+
 def sync_supabase_profile(conn, sb_user: dict, fallback_meta: dict | None = None):
     """Ensure a verified Supabase Auth user has a corresponding local profile row."""
     sb_uid = sb_user.get("id")
@@ -97,18 +154,20 @@ def sync_supabase_profile(conn, sb_user: dict, fallback_meta: dict | None = None
         return row
 
     meta = {**(sb_user.get("user_metadata") or {}), **(fallback_meta or {})}
-    full_name = str(meta.get("full_name") or email.split("@")[0]).strip()
+    full_name = str(meta.get("full_name") or "").strip() or "Citizen"
     username = str(meta.get("username") or "").strip().lower()
     location = str(meta.get("location") or "Not specified").strip()
     mobile_number = str(meta.get("mobile_number") or "").strip()
+    public_handle = _unique_public_handle(conn)
+    public_display_name = str(meta.get("public_display_name") or "").strip() or "Anonymous Citizen"
 
+    # Never automatically derive public username from email prefix
     if not username:
-        base = re.sub(r"[^a-zA-Z0-9_.-]", "_", email.split("@")[0])[:20] or "citizen"
-        username = f"{base}_{sb_uid[:6]}"
+        username = public_handle
 
     # Ensure unique username
     if conn.execute("SELECT 1 FROM users WHERE lower(username) = ?", (username,)).fetchone():
-        username = f"{username[:22]}_{sb_uid[:6]}"
+        username = public_handle
 
     # Link existing non-demo local row only if same email and no supabase_uid yet
     existing_email = conn.execute("SELECT * FROM users WHERE lower(email) = ? AND supabase_uid IS NULL AND is_demo = 0", (email,)).fetchone()
@@ -122,13 +181,15 @@ def sync_supabase_profile(conn, sb_user: dict, fallback_meta: dict | None = None
     cur = conn.execute(
         """
         INSERT INTO users (
-            supabase_uid, full_name, username, email, mobile_number, password_hash,
+            supabase_uid, public_handle, public_display_name, full_name, username, email, mobile_number, password_hash,
             bio, location, account_type, role, is_demo, terms_accepted_at, created_at
         )
-        VALUES (?, ?, ?, ?, ?, '!supabase-managed-no-local-password', ?, ?, 'citizen', 'citizen', 0, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, '!supabase-managed-no-local-password', ?, ?, 'citizen', 'citizen', 0, ?, ?)
         """,
         (
             sb_uid,
+            public_handle,
+            public_display_name,
             full_name,
             username,
             email,
@@ -143,35 +204,118 @@ def sync_supabase_profile(conn, sb_user: dict, fallback_meta: dict | None = None
     return conn.execute("SELECT * FROM users WHERE id = ?", (cur.lastrowid,)).fetchone()
 
 
+def sync_firebase_profile(conn, fb_claims: dict):
+    """Ensure a verified Firebase Auth user has a corresponding local SQLite profile row."""
+    fb_uid = str(fb_claims.get("uid") or fb_claims.get("user_id") or fb_claims.get("sub") or "").strip()
+    email = str(fb_claims.get("email") or "").strip().lower()
+    if not fb_uid or not email:
+        raise ValueError("Verified Firebase token is missing uid or email.")
+
+    row = conn.execute("SELECT * FROM users WHERE firebase_uid = ?", (fb_uid,)).fetchone()
+    if row:
+        return row
+
+    # Link existing non-demo local row if same verified email and no firebase_uid yet
+    existing_email = conn.execute(
+        "SELECT * FROM users WHERE lower(email) = ? AND firebase_uid IS NULL AND is_demo = 0",
+        (email,),
+    ).fetchone()
+    if existing_email:
+        conn.execute("UPDATE users SET firebase_uid = ? WHERE id = ?", (fb_uid, existing_email["id"]))
+        conn.commit()
+        return conn.execute("SELECT * FROM users WHERE id = ?", (existing_email["id"],)).fetchone()
+
+    # Never derive public username or display name from Firebase email or UID
+    public_handle = _unique_public_handle(conn)
+    display_name = str(fb_claims.get("name") or "").strip() or "Citizen"
+    username = public_handle
+
+    from database.database import utc_now_iso
+    now = utc_now_iso()
+    cur = conn.execute(
+        """
+        INSERT INTO users (
+            firebase_uid, public_handle, public_display_name, full_name, username, email, mobile_number, password_hash,
+            bio, location, account_type, role, is_demo, terms_accepted_at, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, '', '!firebase-managed-no-local-password', ?, 'Not specified', 'citizen', 'citizen', 0, ?, ?)
+        """,
+        (
+            fb_uid,
+            public_handle,
+            "Anonymous Citizen",
+            display_name,
+            username,
+            email,
+            "Active citizen reporting civic issues on Nagar Ninjas.",
+            now,
+            now,
+        ),
+    )
+    conn.commit()
+    return conn.execute("SELECT * FROM users WHERE id = ?", (cur.lastrowid,)).fetchone()
+
+
+def extract_bearer_token() -> str:
+    """Read a Bearer token from the Authorization header, if present."""
+    auth_header = request.headers.get("Authorization", "").strip()
+    if not auth_header:
+        return ""
+    parts = auth_header.split(None, 1)
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return ""
+    return parts[1].strip()
+
+
 def public_user_dict(row, include_email: bool = False) -> dict:
     if row is None:
         return {}
-    priv = safe_json_loads(row["privacy_prefs"], {})
+    keys = set(row.keys())
+    priv = safe_json_loads(row["privacy_prefs"], {}) if "privacy_prefs" in keys else {}
     show_location = priv.get("show_location", True)
     location = row["location"] if (include_email or show_location) else "Location hidden"
-    data = {
-        "id": row["id"],
-        "full_name": row["full_name"],
-        "username": row["username"],
-        "profile_picture": row["profile_picture"],
+    public_handle = (row["public_handle"] if "public_handle" in keys and row["public_handle"] else "") or row["username"]
+    public_display_name = (
+        (row["public_display_name"] if "public_display_name" in keys and row["public_display_name"] else "")
+        or "Anonymous Citizen"
+    )
+    if include_email:
+        data = {
+            "id": row["id"],
+            "full_name": row["full_name"],
+            "username": row["username"],
+            "public_handle": public_handle,
+            "public_display_name": public_display_name,
+            "profile_picture": row["profile_picture"],
+            "bio": row["bio"],
+            "location": location,
+            "account_type": row["account_type"],
+            "role": get_user_role(row),
+            "is_verified_demo": bool(row["is_verified_demo"]),
+            "is_demo": bool(row["is_demo"]),
+            "created_at": row["created_at"],
+            "email": row["email"],
+            "mobile_number": row["mobile_number"] if "mobile_number" in keys else "",
+            "notification_prefs": safe_json_loads(row["notification_prefs"], {}) if "notification_prefs" in keys else {},
+            "privacy_prefs": {
+                "public_profile": priv.get("public_profile", True),
+                "show_location": priv.get("show_location", True),
+                "allow_messages": priv.get("allow_messages", True),
+            },
+        }
+        return data
+
+    # Strict public view: NEVER expose real name, email, phone, UID, or internal user id
+    return {
+        "username": public_handle,
+        "public_handle": public_handle,
+        "display_name": public_display_name,
         "bio": row["bio"],
         "location": location,
-        "account_type": row["account_type"],
-        "role": get_user_role(row),
         "is_verified_demo": bool(row["is_verified_demo"]),
         "is_demo": bool(row["is_demo"]),
         "created_at": row["created_at"],
     }
-    if include_email:
-        data["email"] = row["email"]
-        data["mobile_number"] = row["mobile_number"] if "mobile_number" in row.keys() else ""
-        data["notification_prefs"] = safe_json_loads(row["notification_prefs"], {})
-        data["privacy_prefs"] = {
-            "public_profile": priv.get("public_profile", True),
-            "show_location": priv.get("show_location", True),
-            "allow_messages": priv.get("allow_messages", True),
-        }
-    return data
 
 
 def _hash_session_id(sid: str) -> str:

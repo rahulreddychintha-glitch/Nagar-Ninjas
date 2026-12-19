@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Create Report — Nagar Ninjas{% endblock %}
+{% block content %}
+<div class="page-wrap">
+  <div class="mb-3">
+    <h1>Report a Civic Issue</h1>
+    <p class="hint">Attach clear evidence and details. Our explainable AI engine previews priority in real time before submission.</p>
+  </div>
+
+  <div class="create-grid">
+    <form id="report-form" class="card" style="padding:22px;">
+      <div class="form-group">
+        <label for="title">Issue Title *</label>
+        <input id="title" name="title" class="input" placeholder="e.g., Broken streetlight near bus stop" required />
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label for="category">Issue Category *</label>
+          <select id="category" name="category" class="select" required>
+            {% for cat in categories %}
+            <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="people_affected">People Potentially Affected</label>
+          <select id="people_affected" name="people_affected" class="select">
+            <option value="few">A few households / pedestrians</option>
+            <option value="dozens" selected>Dozens of residents</option>
+            <option value="hundreds">Hundreds of commuters / street</option>
+            <option value="thousands">Thousands (major junction / colony)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="description">Detailed Description *</label>
+        <textarea id="description" name="description" class="textarea" placeholder="Describe what happened, how long it has been unresolved, and any safety or health impact..." required></textarea>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label for="location">City / Area Location *</label>
+          <div class="flex gap-2">
+            <input id="location" name="location" class="input" placeholder="e.g., Guntur, Andhra Pradesh" required value="{{ current_user.location }}" />
+            <button type="button" id="detect-loc-btn" class="btn btn-secondary btn-sm" title="Detect via GPS">
+              <i class="fa-solid fa-location-crosshairs"></i>
+            </button>
+          </div>
+          <span id="gps-status" class="hint"></span>
+        </div>
+        <div class="form-group">
+          <label for="duration_days">Days Unresolved</label>
+          <input id="duration_days" name="duration_days" type="number" min="1" max="365" value="3" class="input" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="address">Street Address / Landmark</label>
+        <input id="address" name="address" class="input" placeholder="e.g., Brodipet 3rd Lane, opposite pharmacy" />
+      </div>
+
+      <div class="form-group">
+        <label for="additional_info">Optional Additional Information</label>
+        <input id="additional_info" name="additional_info" class="input" placeholder="Pole number, nearby school/hospital, or timing details..." />
+      </div>
+
+      <div class="form-group" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;">
+        <label class="flex items-center gap-2" style="cursor:pointer;margin-bottom:6px;">
+          <input id="safety_risk" name="safety_risk" type="checkbox" />
+          <span>Flag as active public safety or health hazard</span>
+        </label>
+        <label class="flex items-center gap-2" style="cursor:pointer;margin-bottom:0;">
+          <input id="is_anonymous" name="is_anonymous" type="checkbox" />
+          <span>Post anonymously to the public feed <span class="hint">(your identity stays visible only to authorized moderators &amp; admins)</span></span>
+        </label>
+      </div>
+      <p class="hint" style="margin:-6px 0 12px;font-size:12px;">
+        <i class="fa-solid fa-lock"></i> Location privacy: only your approximate city/area is shown publicly. Exact street addresses and GPS coordinates are restricted to authorized personnel.
+      </p>
+
+      <input type="hidden" id="latitude" name="latitude" />
+      <input type="hidden" id="longitude" name="longitude" />
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Upload Photos (up to 5, max 10 MB each)</label>
+          <label class="dropzone" for="images">
+            <i class="fa-regular fa-images" style="font-size:22px;color:var(--brand);"></i>
+            <div class="hint mt-2">Click to select PNG / JPG / WebP</div>
+          </label>
+          <input id="images" name="images" type="file" accept="image/*" multiple hidden />
+          <div id="image-previews" class="preview-strip"></div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Upload Video for Reels (optional, max 50 MB)</label>
+          <label class="dropzone" for="video">
+            <i class="fa-solid fa-film" style="font-size:22px;color:#4f46e5;"></i>
+            <div class="hint mt-2">Click to select MP4 / WebM / MOV</div>
+          </label>
+          <input id="video" name="video" type="file" accept="video/*" hidden />
+          <div id="video-preview" class="preview-strip"></div>
+        </div>
+      </div>
+
+      <div id="submit-error" class="hint" style="color:#b91c1c;margin-bottom:10px;"></div>
+      <button type="submit" id="submit-btn" class="btn btn-accent btn-block">
+        <i class="fa-solid fa-paper-plane"></i> Submit Civic Report
+      </button>
+    </form>
+
+    <!-- Live AI Priority Preview -->
+    <aside class="card ai-meter-box" style="padding:20px;">
+      <div class="flex items-center justify-between mb-3">
+        <h3 style="font-size:15px;"><i class="fa-solid fa-brain" style="color:var(--indigo);"></i> Live AI Priority Preview</h3>
+        <span id="ai-band-badge" class="badge badge-low">Low</span>
+      </div>
+
+      <div class="flex items-center gap-3 mb-3">
+        <div class="score-circle-big" id="ai-score-value">--%</div>
+        <div class="hint">Estimated urgency score generated by <code>rules-v1.0.0</code>.</div>
+      </div>
+
+      <div id="ai-signals-list"></div>
+
+      <div class="mt-3">
+        <strong style="font-size:12.5px;">Key Reasons</strong>
+        <ul id="ai-reasons-list" class="hint" style="padding-left:18px;margin:6px 0 0;">
+          <li>Start typing a title and description to calculate urgency signals.</li>
+        </ul>
+      </div>
+
+      <div id="ai-duplicates-box" class="hidden mt-3" style="background:#fff7ed;border:1px solid #fed7aa;padding:10px;border-radius:10px;">
+        <strong style="font-size:12px;color:#c2410c;"><i class="fa-solid fa-clone"></i> Similar Reports Detected</strong>
+        <div id="ai-duplicates-list" class="hint mt-2"></div>
+      </div>
+
+      <p class="hint mt-3" style="font-size:11px;margin-bottom:0;">
+        <i class="fa-solid fa-circle-info"></i> AI scores never reject complaints and do not inspect video pixels. All reports remain available for human verification.
+      </p>
+    </aside>
+  </div>
+</div>
+
+<!-- Submission Success Modal -->
+<div id="success-modal" class="modal-backdrop hidden">
+  <div class="modal-card" style="text-align:center;">
+    <div style="width:62px;height:62px;border-radius:50%;background:#f0fdf4;color:#15803d;display:grid;place-items:center;font-size:28px;margin:0 auto 14px;">
+      <i class="fa-solid fa-circle-check"></i>
+    </div>
+    <h2>Report Submitted!</h2>
+    <p class="hint mt-2">Your complaint is saved and analysed by the Nagar Ninjas AI Engine.</p>
+    <div style="background:var(--surface-alt);border-radius:14px;padding:14px;margin:16px 0;">
+      <div class="hint">Complaint ID</div>
+      <div id="success-code" style="font-size:24px;font-weight:800;font-family:'Plus Jakarta Sans',sans-serif;"></div>
+      <div class="mt-2 flex items-center justify-center gap-2" style="justify-content:center;">
+        <span id="success-ai" class="badge badge-high"></span>
+        <span class="badge badge-status-Pending">Pending</span>
+      </div>
+    </div>
+    <div class="flex gap-2" style="justify-content:center;flex-wrap:wrap;">
+      <a id="success-view-link" href="/home" class="btn btn-primary">Track Report &amp; Timeline</a>
+      <a href="/home" class="btn btn-secondary">Back to Feed</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/create_report.js') }}"></script>
+{% endblock %}

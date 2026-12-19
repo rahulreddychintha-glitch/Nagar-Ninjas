@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token }}" />
+  <title>{% block title %}Nagar Ninjas — Civic AI Platform{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="app-shell">
+    <!-- Desktop Sidebar Navigation -->
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <a href="/home" class="brand-logo">
+          <span class="brand-mark" aria-hidden="true">NN</span>
+          <span class="brand-text">
+            Nagar Ninjas
+            <span class="brand-sub">Civic AI Platform</span>
+          </span>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="/home" class="nav-item {{ 'active' if active_nav == 'home' else '' }}" {% if active_nav == 'home' %}aria-current="page"{% endif %}>
+          <i class="fa-solid fa-house" aria-hidden="true"></i>
+          <span class="nav-label">Home</span>
+        </a>
+        <a href="/reels" class="nav-item {{ 'active' if active_nav == 'reels' else '' }}" {% if active_nav == 'reels' %}aria-current="page"{% endif %}>
+          <i class="fa-solid fa-clapperboard" aria-hidden="true"></i>
+          <span class="nav-label">Reels</span>
+        </a>
+        <a href="/explore" class="nav-item {{ 'active' if active_nav == 'explore' else '' }}" {% if active_nav == 'explore' %}aria-current="page"{% endif %}>
+          <i class="fa-solid fa-compass" aria-hidden="true"></i>
+          <span class="nav-label">Explore</span>
+        </a>
+        <a href="/create" class="nav-item {{ 'active' if active_nav == 'create' else '' }}" {% if active_nav == 'create' %}aria-current="page"{% endif %}>
+          <i class="fa-solid fa-square-plus" aria-hidden="true"></i>
+          <span class="nav-label">Create Report</span>
+        </a>
+        <a href="/messages" class="nav-item {{ 'active' if active_nav == 'messages' else '' }}" {% if active_nav == 'messages' %}aria-current="page"{% endif %}>
+          <i class="fa-regular fa-paper-plane" aria-hidden="true"></i>
+          <span class="nav-label">Messages</span>
+          <span id="nav-msg-badge" class="nav-badge hidden" aria-label="Unread messages">0</span>
+        </a>
+        <a href="/notifications" class="nav-item {{ 'active' if active_nav == 'notifications' else '' }}" {% if active_nav == 'notifications' %}aria-current="page"{% endif %}>
+          <i class="fa-regular fa-bell" aria-hidden="true"></i>
+          <span class="nav-label">Notifications</span>
+          <span id="nav-notif-badge" class="nav-badge hidden" aria-label="Unread notifications">0</span>
+        </a>
+        <a href="/profile" class="nav-item {{ 'active' if active_nav == 'profile' else '' }}" {% if active_nav == 'profile' %}aria-current="page"{% endif %}>
+          <i class="fa-regular fa-user" aria-hidden="true"></i>
+          <span class="nav-label">Profile</span>
+        </a>
+
+        {% if current_user and current_user.role in ['moderator', 'admin', 'super_admin'] %}
+        <a href="/admin" class="nav-item nav-admin {{ 'active' if active_nav == 'admin' else '' }}" {% if active_nav == 'admin' %}aria-current="page"{% endif %}>
+          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+          <span class="nav-label">Admin &amp; AI</span>
+        </a>
+        {% endif %}
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="/settings" class="nav-item {{ 'active' if active_nav == 'settings' else '' }}" {% if active_nav == 'settings' %}aria-current="page"{% endif %}>
+          <i class="fa-solid fa-gear" aria-hidden="true"></i>
+          <span class="nav-label">Settings</span>
+        </a>
+        <button class="nav-item" type="button" data-logout-btn style="background:none;border:none;width:100%;cursor:pointer;text-align:left;">
+          <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+          <span class="nav-label">Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-drawer-backdrop" class="mobile-drawer-backdrop hidden" aria-hidden="true"></div>
+    <aside id="mobile-drawer" class="mobile-drawer hidden" aria-label="Mobile menu">
+      <div class="flex items-center justify-between" style="padding:4px 8px 16px;border-bottom:1px solid var(--border);margin-bottom:10px;">
+        <a href="/home" class="brand-logo" style="font-size:17px;">
+          <span class="brand-mark" style="width:32px;height:32px;font-size:12px;">NN</span>
+          <span>Nagar Ninjas</span>
+        </a>
+        <button type="button" id="mobile-drawer-close" class="icon-btn" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="/home" class="nav-item {{ 'active' if active_nav == 'home' else '' }}"><i class="fa-solid fa-house"></i><span>Home</span></a>
+        <a href="/reels" class="nav-item {{ 'active' if active_nav == 'reels' else '' }}"><i class="fa-solid fa-clapperboard"></i><span>Reels</span></a>
+        <a href="/explore" class="nav-item {{ 'active' if active_nav == 'explore' else '' }}"><i class="fa-solid fa-compass"></i><span>Explore</span></a>
+        <a href="/create" class="nav-item {{ 'active' if active_nav == 'create' else '' }}"><i class="fa-solid fa-square-plus"></i><span>Create Report</span></a>
+        <a href="/messages" class="nav-item {{ 'active' if active_nav == 'messages' else '' }}"><i class="fa-regular fa-paper-plane"></i><span>Messages</span></a>
+        <a href="/notifications" class="nav-item {{ 'active' if active_nav == 'notifications' else '' }}"><i class="fa-regular fa-bell"></i><span>Notifications</span></a>
+        <a href="/profile" class="nav-item {{ 'active' if active_nav == 'profile' else '' }}"><i class="fa-regular fa-user"></i><span>Profile</span></a>
+        {% if current_user and current_user.role in ['moderator', 'admin', 'super_admin'] %}
+        <a href="/admin" class="nav-item nav-admin {{ 'active' if active_nav == 'admin' else '' }}"><i class="fa-solid fa-shield-halved"></i><span>Admin &amp; AI</span></a>
+        {% endif %}
+      </nav>
+      <div class="sidebar-footer">
+        <a href="/settings" class="nav-item {{ 'active' if active_nav == 'settings' else '' }}"><i class="fa-solid fa-gear"></i><span>Settings &amp; Privacy</span></a>
+        <button class="nav-item" type="button" data-logout-btn style="background:none;border:none;width:100%;cursor:pointer;text-align:left;">
+          <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main id="main-content" class="main-area {% block main_class %}{% endblock %}">
+      {% if active_nav != 'reels' %}
+      <header class="mobile-header">
+        <div class="flex items-center gap-2">
+          <button type="button" id="mobile-drawer-open" class="icon-btn" aria-label="Open navigation menu" aria-controls="mobile-drawer" aria-expanded="false">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <a href="/home" class="brand-logo" style="font-size:17px;">
+            <span class="brand-mark" style="width:30px;height:30px;font-size:12px;">NN</span>
+            <span>Nagar Ninjas</span>
+          </a>
+        </div>
+        <div class="mobile-header-actions">
+          {% if current_user and current_user.role in ['moderator', 'admin', 'super_admin'] %}
+          <a href="/admin" class="icon-btn" aria-label="Admin Dashboard" title="Admin Dashboard"><i class="fa-solid fa-shield-halved"></i></a>
+          {% endif %}
+          <a href="/notifications" class="icon-btn" aria-label="Notifications" title="Notifications"><i class="fa-regular fa-bell"></i></a>
+          <a href="/messages" class="icon-btn" aria-label="Messages" title="Messages"><i class="fa-regular fa-paper-plane"></i></a>
+        </div>
+      </header>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" aria-label="Quick mobile navigation">
+    <a href="/home" class="bottom-nav-link {{ 'active' if active_nav == 'home' else '' }}" aria-label="Home">
+      <i class="fa-solid fa-house" aria-hidden="true"></i>
+      <span>Home</span>
+    </a>
+    <a href="/explore" class="bottom-nav-link {{ 'active' if active_nav == 'explore' else '' }}" aria-label="Explore">
+      <i class="fa-solid fa-compass" aria-hidden="true"></i>
+      <span>Explore</span>
+    </a>
+    <a href="/create" class="bottom-nav-link bottom-nav-create" aria-label="Create Report">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+    </a>
+    <a href="/reels" class="bottom-nav-link {{ 'active' if active_nav == 'reels' else '' }}" aria-label="Reels">
+      <i class="fa-solid fa-clapperboard" aria-hidden="true"></i>
+      <span>Reels</span>
+    </a>
+    <a href="/profile" class="bottom-nav-link {{ 'active' if active_nav == 'profile' else '' }}" aria-label="Profile">
+      <i class="fa-regular fa-user" aria-hidden="true"></i>
+      <span>Profile</span>
+    </a>
+  </nav>
+
+  <div id="toast-root" role="status" aria-live="polite"></div>
+
+  <script>
+    window.NN_USER = {{ current_user | tojson if current_user else 'null' }};
+  </script>
+  <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

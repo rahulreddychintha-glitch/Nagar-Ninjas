@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Admin &amp; AI Monitoring Dashboard — Nagar Ninjas{% endblock %}
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="page-wrap" style="max-width:1240px;">
+  <div class="flex items-center justify-between mb-3" style="flex-wrap:wrap;gap:12px;">
+    <div>
+      <span class="badge badge-status-Assigned" style="margin-bottom:6px;"><i class="fa-solid fa-shield-halved"></i> Authorised Admin Desk</span>
+      <h1>Nagar Ninjas Team &amp; AI Monitoring Dashboard</h1>
+      <p class="hint">Human-in-the-loop civic complaint triage, AI urgency analytics, department routing, and moderation.</p>
+    </div>
+    <button id="admin-refresh-btn" class="btn btn-secondary btn-sm" type="button"><i class="fa-solid fa-rotate"></i> Refresh Data</button>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid" id="admin-kpis">
+    <div class="kpi-card"><div class="hint">Total Analysed</div><div class="kpi-num" id="kpi-total">-</div></div>
+    <div class="kpi-card" style="border-left:4px solid #dc2626;"><div class="hint">Critical (90–100)</div><div class="kpi-num" style="color:#b91c1c;" id="kpi-critical">-</div></div>
+    <div class="kpi-card" style="border-left:4px solid #ea580c;"><div class="hint">High (75–89)</div><div class="kpi-num" style="color:#c2410c;" id="kpi-high">-</div></div>
+    <div class="kpi-card" style="border-left:4px solid #ca8a04;"><div class="hint">Medium (50–74)</div><div class="kpi-num" style="color:#a16207;" id="kpi-medium">-</div></div>
+    <div class="kpi-card" style="border-left:4px solid #16a34a;"><div class="hint">Low (0–49)</div><div class="kpi-num" style="color:#15803d;" id="kpi-low">-</div></div>
+    <div class="kpi-card"><div class="hint">Avg AI Score</div><div class="kpi-num" id="kpi-avg">-</div></div>
+  </div>
+
+  <!-- Chart.js Analytics -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3 style="font-size:15px;margin-bottom:12px;">Category-wise Distribution</h3>
+      <canvas id="chart-categories" height="210"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3 style="font-size:15px;margin-bottom:12px;">Location-wise Volume</h3>
+      <canvas id="chart-locations" height="210"></canvas>
+    </div>
+  </div>
+
+  <!-- Priority-Based Queue -->
+  <div class="card" style="padding:18px;">
+    <div class="flex items-center justify-between mb-3" style="flex-wrap:wrap;gap:10px;">
+      <h2 style="font-size:18px;">Priority-Based Complaint Queue</h2>
+      <div class="flex gap-2" style="flex-wrap:wrap;">
+        <input id="adm-q" class="input" style="width:190px;padding:7px 10px;" placeholder="Search code / title..." />
+        <select id="adm-band" class="select" style="width:130px;padding:7px 10px;">
+          <option value="All">All Priority</option>
+          <option value="Critical">Critical</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+        <select id="adm-cat" class="select" style="width:155px;padding:7px 10px;">
+          <option value="All">All Categories</option>
+          {% for cat in categories %}
+          <option value="{{ cat }}">{{ cat }}</option>
+          {% endfor %}
+        </select>
+        <select id="adm-sort" class="select" style="width:155px;padding:7px 10px;">
+          <option value="critical">Critical First</option>
+          <option value="recent">Recently Submitted</option>
+          <option value="location">Location (A–Z)</option>
+          <option value="category">Category (A–Z)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Issue &amp; Reporter</th>
+            <th>Category / Location</th>
+            <th>AI Priority</th>
+            <th>Status</th>
+            <th>Department</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="admin-reports-tbody">
+          <tr><td colspan="7" class="muted" style="text-align:center;padding:24px;">Loading complaints...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Review Modal -->
+<div id="admin-modal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <span id="am-code" class="hint" style="font-weight:700;"></span>
+        <h2 id="am-title" style="font-size:19px;"></h2>
+      </div>
+      <button type="button" class="icon-btn" id="am-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <div id="am-evidence" class="mb-3"></div>
+    <div id="am-ai-box" style="background:var(--surface-alt);border-radius:12px;padding:12px;margin-bottom:14px;"></div>
+
+    <form id="admin-update-form">
+      <input type="hidden" id="am-id" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label for="am-status">Official Status</label>
+          <select id="am-status" class="select">
+            {% for st in statuses %}
+            <option value="{{ st }}">{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="am-dept">Assign Department</label>
+          <select id="am-dept" class="select">
+            <option value="">— Unassigned —</option>
+            {% for d in departments %}
+            <option value="{{ d }}">{{ d }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1.6fr;gap:12px;">
+        <div class="form-group">
+          <label for="am-override-band">Human Priority Override (Optional)</label>
+          <select id="am-override-band" class="select">
+            <option value="">Keep AI Estimate</option>
+            <option value="Critical">Critical</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="am-override-reason">Override Reason (logged in audit trail)</label>
+          <input id="am-override-reason" class="input" placeholder="e.g., Confirmed live wire near school gate" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="am-remarks">Public Update / Explanation (required if Rejecting)</label>
+        <input id="am-remarks" class="input" placeholder="e.g., Field inspection completed, crew scheduled." />
+      </div>
+
+      <div class="form-group">
+        <label for="am-resolution">Resolution Info (shown to citizens)</label>
+        <input id="am-resolution" class="input" placeholder="Optional resolution summary or work order note" />
+      </div>
+
+      <div class="form-group">
+        <label for="am-notes">Internal Admin Notes (private to team)</label>
+        <textarea id="am-notes" class="textarea" style="min-height:68px;" placeholder="Internal coordination notes..."></textarea>
+      </div>
+
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer;">
+        <input type="checkbox" id="am-hidden" />
+        <span class="hint">Hide report from public feed (moderation)</span>
+      </label>
+
+      <div class="flex gap-2" style="justify-content:flex-end;">
+        <button type="button" id="am-cancel" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Official Update</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  window.NN_DEPTS = {{ departments | tojson }};
+</script>
+<script type="module" src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

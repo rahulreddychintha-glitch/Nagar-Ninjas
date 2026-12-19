@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Public Issue Feed — Nagar Ninjas{% endblock %}
+{% block content %}
+<div class="page-wrap">
+  <div class="home-grid">
+    <!-- Central Civic Record Feed -->
+    <section aria-label="Civic issue records">
+      <div class="feed-header-row">
+        <div>
+          <h1>Public Issue Register</h1>
+          <p class="hint" style="margin:2px 0 0;">Community-submitted civic records with rule-based AI triage estimates and authority status tracking.</p>
+        </div>
+        <a href="/create" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus" aria-hidden="true"></i> File Report</a>
+      </div>
+
+      <div class="notice-banner" role="note">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        <span>
+          <strong>Assessment Disclosure:</strong> AI urgency scores are automated triage estimates — not verified facts or official rulings. Records tagged <strong>DEMO</strong> are sample entries.
+        </span>
+      </div>
+
+      <!-- Restrained Tabbed Category Filter -->
+      <div class="cat-tabs" id="category-stories" role="tablist" aria-label="Filter by issue category">
+        <button class="cat-tab active" data-category="All" role="tab" aria-selected="true" type="button">All Categories</button>
+        <button class="cat-tab" data-category="Roads" role="tab" aria-selected="false" type="button">Roads</button>
+        <button class="cat-tab" data-category="Water" role="tab" aria-selected="false" type="button">Water</button>
+        <button class="cat-tab" data-category="Electricity" role="tab" aria-selected="false" type="button">Electricity</button>
+        <button class="cat-tab" data-category="Drainage" role="tab" aria-selected="false" type="button">Drainage</button>
+        <button class="cat-tab" data-category="Sanitation" role="tab" aria-selected="false" type="button">Sanitation</button>
+        <button class="cat-tab" data-category="Public Infrastructure" role="tab" aria-selected="false" type="button">Infrastructure</button>
+        <button class="cat-tab" data-category="Other" role="tab" aria-selected="false" type="button">Other</button>
+      </div>
+
+      <!-- Sort Control Bar -->
+      <div class="feed-sort-bar">
+        <div class="segmented-bar" id="feed-sort-chips" role="group" aria-label="Sort reports">
+          <button class="seg-btn active" data-sort="latest" type="button">Latest</button>
+          <button class="seg-btn" data-sort="critical" type="button">Highest Urgency</button>
+          <button class="seg-btn" data-sort="trending" type="button">Most Supported</button>
+          <button class="seg-btn" data-sort="nearby" type="button">Nearby</button>
+        </div>
+        <span class="hint" id="feed-count-label" style="font-size:12.5px;">Loading records...</span>
+      </div>
+
+      <div id="feed-container">
+        <div class="card empty-state"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><p>Loading civic issue records...</p></div>
+      </div>
+    </section>
+
+    <!-- Contextual Right Rail -->
+    <aside class="home-aside" aria-label="Account and triage context">
+      <div class="rail-section">
+        <div class="flex items-center justify-between gap-2">
+          <a href="/profile" class="flex items-center gap-3" style="min-width:0;">
+            <div class="avatar avatar-sm" aria-hidden="true">{{ (current_user.full_name or 'NN')[:2] }}</div>
+            <div style="min-width:0;">
+              <strong style="display:block;font-size:13.5px;color:var(--navy);">{{ current_user.full_name }}</strong>
+              <span class="hint" style="font-size:12px;">@{{ current_user.username }} &bull; {{ current_user.role | capitalize }}</span>
+            </div>
+          </a>
+          <a href="/settings" class="btn-ghost btn-sm" style="font-size:12px;">Settings</a>
+        </div>
+      </div>
+
+      <div class="rail-section">
+        <div class="aside-title">
+          <span>Priority Watchlist</span>
+          <a href="/explore" style="color:var(--brand);font-size:12px;font-weight:600;">View register</a>
+        </div>
+        <div id="trending-aside">
+          <p class="hint">Loading...</p>
+        </div>
+      </div>
+
+      <div class="rail-section">
+        <div class="aside-title">
+          <span>Active Contributors</span>
+          <a href="/explore" style="color:var(--brand);font-size:12px;font-weight:600;">Directory</a>
+        </div>
+        <div id="suggested-aside">
+          <p class="hint">Loading...</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/feed.js') }}"></script>
+{% endblock %}

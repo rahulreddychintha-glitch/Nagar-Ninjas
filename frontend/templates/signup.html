@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token }}" />
+  <title>Create Account — Nagar Ninjas</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}" />
+</head>
+<body>
+  <main class="auth-wrapper">
+    <div class="auth-card" style="max-width:480px;">
+      <div style="text-align:center;margin-bottom:20px;">
+        <a href="/" class="brand-logo" style="justify-content:center;">
+          <span class="brand-mark" aria-hidden="true">NN</span>
+          <span>
+            Nagar Ninjas
+            <span class="brand-sub" style="text-align:left;">Civic AI Platform</span>
+          </span>
+        </a>
+        <h1 style="font-size:22px;margin-top:14px;">Create a citizen account</h1>
+        <p class="hint" style="margin:6px 0 0;">Your email and mobile number stay private by default.</p>
+      </div>
+
+      <form id="signup-form" novalidate>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="form-group">
+            <label for="full_name">Full Name *</label>
+            <input id="full_name" class="input" autocomplete="name" placeholder="e.g., Sai Kiran" required />
+          </div>
+          <div class="form-group">
+            <label for="username">Username *</label>
+            <input id="username" name="username" class="input" autocomplete="off" maxlength="50" placeholder="e.g., Sai Kiran" aria-describedby="username-error" required />
+            <span id="username-error" class="hint" role="alert" aria-live="polite" style="color:var(--critical-fg);font-size:12px;"></span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="email">Email Address *</label>
+          <input id="email" type="email" class="input" autocomplete="email" placeholder="you@example.com" required />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="form-group">
+            <label for="location">City / Locality (Optional)</label>
+            <input id="location" class="input" placeholder="e.g., Guntur, AP" />
+          </div>
+          <div class="form-group">
+            <label for="mobile_number">Mobile (Optional)</label>
+            <input id="mobile_number" type="tel" class="input" autocomplete="tel" placeholder="Kept private" />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="form-group">
+            <label for="password">Password *</label>
+            <div class="input-wrap">
+              <input id="password" type="password" class="input" minlength="6" autocomplete="new-password" placeholder="Min 6 characters" required />
+              <button type="button" class="pw-toggle-btn" data-toggle-pw="password" aria-label="Show password">
+                <i class="fa-regular fa-eye"></i>
+              </button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="confirm_password">Confirm Password *</label>
+            <div class="input-wrap">
+              <input id="confirm_password" type="password" class="input" minlength="6" autocomplete="new-password" placeholder="Repeat password" required />
+              <button type="button" class="pw-toggle-btn" data-toggle-pw="confirm_password" aria-label="Show confirm password">
+                <i class="fa-regular fa-eye"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        <p class="hint" style="margin:-8px 0 12px;font-size:12px;">Minimum 6 characters.</p>
+
+        <div class="form-group">
+          <label class="flex items-center gap-2" style="cursor:pointer;font-weight:500;font-size:13px;color:var(--text-secondary);">
+            <input id="accepted_terms" type="checkbox" required />
+            <span>I accept the Nagar Ninjas Terms of Use and Privacy Policy (data minimization &amp; protected contact info).</span>
+          </label>
+        </div>
+
+        <div id="signup-error" class="form-error" role="alert" aria-live="polite"></div>
+        <button id="signup-submit-btn" type="submit" class="btn btn-primary btn-block">Create Account</button>
+      </form>
+
+      <p style="text-align:center;margin-top:18px;font-size:14px;color:var(--text-secondary);">
+        Already have an account? <a href="/login" style="color:var(--brand);font-weight:600;">Sign in</a>
+      </p>
+    </div>
+  </main>
+  <div id="toast-root" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    import { apiFetch, showToast } from '/static/js/api.js';
+    const form = document.getElementById('signup-form');
+    const errEl = document.getElementById('signup-error');
+    const usernameInput = document.getElementById('username');
+    const usernameErrEl = document.getElementById('username-error');
+    const submitBtn = document.getElementById('signup-submit-btn');
+
+    const MAX_USERNAME_LENGTH = 50;
+
+    function validateUsernameField() {
+      const value = usernameInput.value.trim();
+      if (!value) {
+        usernameErrEl.textContent = 'Please enter a username.';
+        usernameInput.setAttribute('aria-invalid', 'true');
+        return { valid: false, value, error: 'Please enter a username.' };
+      }
+      if (value.length > MAX_USERNAME_LENGTH) {
+        const msg = `Username must be ${MAX_USERNAME_LENGTH} characters or fewer.`;
+        usernameErrEl.textContent = msg;
+        usernameInput.setAttribute('aria-invalid', 'true');
+        return { valid: false, value, error: msg };
+      }
+      usernameErrEl.textContent = '';
+      usernameInput.removeAttribute('aria-invalid');
+      return { valid: true, value, error: '' };
+    }
+
+    usernameInput.addEventListener('blur', () => {
+      const trimmed = usernameInput.value.trim();
+      if (usernameInput.value !== trimmed) usernameInput.value = trimmed;
+      validateUsernameField();
+    });
+    usernameInput.addEventListener('input', () => {
+      if (usernameErrEl.textContent) validateUsernameField();
+    });
+
+    document.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.togglePw);
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.innerHTML = `<i class="fa-regular ${show ? 'fa-eye-slash' : 'fa-eye'}"></i>`;
+      });
+    });
+
+    let isSubmitting = false;
+    let cooldownTimer = null;
+
+    function startRateLimitCooldown(seconds = 60) {
+      let remaining = seconds;
+      submitBtn.disabled = true;
+      submitBtn.textContent = `Please wait (${remaining}s)`;
+      if (cooldownTimer) clearInterval(cooldownTimer);
+      cooldownTimer = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          clearInterval(cooldownTimer);
+          cooldownTimer = null;
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Create Account';
+        } else {
+          submitBtn.textContent = `Please wait (${remaining}s)`;
+        }
+      }, 1000);
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (isSubmitting || cooldownTimer) return;
+      errEl.textContent = '';
+      usernameErrEl.textContent = '';
+
+      const userCheck = validateUsernameField();
+      if (!userCheck.valid) {
+        usernameErrEl.textContent = userCheck.error;
+        usernameInput.setAttribute('aria-invalid', 'true');
+        usernameInput.focus();
+        return;
+      }
+      const username = userCheck.value;
+      usernameInput.value = username;
+
+      const password = document.getElementById('password').value;
+      const confirm_password = document.getElementById('confirm_password').value;
+      if (password !== confirm_password) {
+        errEl.textContent = 'Passwords do not match.';
+        return;
+      }
+      if (!document.getElementById('accepted_terms').checked) {
+        errEl.textContent = 'Please accept the Terms of Use and Privacy Policy to continue.';
+        return;
+      }
+      isSubmitting = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Creating account...';
+      try {
+        const res = await apiFetch('/api/auth/signup', {
+          method: 'POST',
+          body: {
+            full_name: document.getElementById('full_name').value.trim(),
+            username,
+            email: document.getElementById('email').value.trim(),
+            mobile_number: document.getElementById('mobile_number').value.trim(),
+            location: document.getElementById('location').value.trim(),
+            password,
+            confirm_password,
+            accepted_terms: true,
+          },
+        });
+        if (res.requires_verification) {
+          form.innerHTML = `
+            <div style="background:var(--success-bg);color:var(--success);border:1px solid var(--success-border);border-radius:var(--radius-sm);padding:14px;text-align:center;">
+              <strong style="display:block;margin-bottom:6px;">Verify your email address</strong>
+              <p style="margin:0;font-size:13.5px;">${res.message}</p>
+            </div>
+            <a href="/login" class="btn btn-primary btn-block mt-3">Go to Sign In</a>
+          `;
+          return;
+        }
+        showToast('Account created! Welcome to Nagar Ninjas.', 'success');
+        window.location.href = '/home';
+      } catch (err) {
+        const msg = err.message || 'Unable to complete registration. Please try again.';
+        if (msg.toLowerCase().includes('username')) {
+          usernameErrEl.textContent = msg;
+          usernameInput.setAttribute('aria-invalid', 'true');
+          usernameInput.focus();
+        } else {
+          errEl.textContent = msg;
+        }
+        if (msg.toLowerCase().includes('temporarily limited') || msg.toLowerCase().includes('rate limit')) {
+          startRateLimitCooldown(60);
+        } else {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Create Account';
+        }
+      } finally {
+        isSubmitting = false;
+      }
+    });
+  </script>
+</body>
+</html>

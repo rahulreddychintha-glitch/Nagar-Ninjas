@@ -1,0 +1,19 @@
+# Local environment (NEVER commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Runtime DB / uploads
+instance/*.db-journal
+instance/*.db-wal
+instance/*.db-shm
+instance/.dev_secret
+
+# Local database and runtime files
+instance/

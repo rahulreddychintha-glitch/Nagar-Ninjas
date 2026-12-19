@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <rect width="800" height="600" fill="url(#glow)"/>
+  
+      <polygon points="0,560 800,560 640,290 160,290" fill="#273449"/>
+      <polygon points="392,300 408,300 422,560 378,560" fill="#e2e8f0" opacity="0.75"/>
+      <ellipse cx="420" cy="445" rx="145" ry="52" fill="#0f172a"/>
+      <ellipse cx="420" cy="452" rx="112" ry="34" fill="#38bdf8" opacity="0.35"/>
+      <path d="M275 445 Q340 398 430 412 T560 448" stroke="#94a3b8" stroke-width="4" fill="none" opacity="0.5"/>
+      <rect x="190" y="348" width="22" height="58" rx="4" fill="#f97316"/>
+      <rect x="190" y="366" width="22" height="12" fill="#ffffff"/>
+      <polygon points="565,392 615,392 590,330" fill="#fbbf24" stroke="#0f172a" stroke-width="5"/>
+      <text x="590" y="381" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="30" fill="#0f172a">!</text>
+    
+  <rect x="36" y="36" width="232" height="34" rx="17" fill="#0f172a" fill-opacity="0.72" stroke="#f97316" stroke-opacity="0.5"/>
+  <text x="52" y="58" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="0.8" fill="#fbbf24">ROADS • DEMO EVIDENCE</text>
+  <rect x="36" y="492" width="728" height="72" rx="16" fill="#0f172a" fill-opacity="0.74"/>
+  <text x="60" y="525" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="800" fill="#f8fafc">Road Cave-In & Deep Pothole</text>
+  <text x="60" y="549" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="500" fill="#cbd5e1">Benz Circle Junction • Vijayawada</text>
+</svg>

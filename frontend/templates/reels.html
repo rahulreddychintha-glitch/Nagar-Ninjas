@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Reels — Nagar Ninjas{% endblock %}
+{% block main_class %}full-bleed{% endblock %}
+{% block content %}
+<div class="reels-shell">
+  <div class="reels-filter-bar" id="reels-category-bar">
+    <button class="reel-chip active" data-category="All" type="button">All Reels</button>
+    {% for cat in categories %}
+    <button class="reel-chip" data-category="{{ cat }}" type="button">{{ cat }}</button>
+    {% endfor %}
+  </div>
+
+  <div class="reels-scroller" id="reels-container">
+    <div class="reel-slide">
+      <p style="color:#94a3b8;"><i class="fa-solid fa-spinner fa-spin"></i> Loading civic video reels...</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/reels.js') }}"></script>
+{% endblock %}

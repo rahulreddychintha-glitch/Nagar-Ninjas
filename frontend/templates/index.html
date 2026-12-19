@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nagar Ninjas — AI-Powered Civic Issue Reporting</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}" />
+</head>
+<body class="landing-page">
+  <header class="landing-nav">
+    <a href="/" class="brand-logo">
+      <span class="brand-mark">NN</span>
+      <span>Nagar Ninjas</span>
+    </a>
+    <div class="flex gap-2">
+      <a href="/login" class="btn btn-secondary btn-sm">Log in</a>
+      <a href="/signup" class="btn btn-primary btn-sm">Join as Citizen</a>
+    </div>
+  </header>
+
+  <main class="landing-hero">
+    <div>
+      <span class="badge badge-status-Under-Review" style="margin-bottom:14px;">
+        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Civic Issue Reporting &amp; Accountability Platform
+      </span>
+      <h1>Every civic problem deserves <span class="gradient-text">visibility, accountability, and action.</span></h1>
+      <p class="landing-lead">
+        A modern, social-media-inspired civic reporting platform. Post photo &amp; video evidence like Reels,
+        let our explainable AI engine prioritise urgent hazards, and track every complaint transparently from submission to resolution.
+      </p>
+      <div class="landing-actions">
+        <a href="/signup" class="btn btn-accent"><i class="fa-solid fa-rocket"></i> Get Started Free</a>
+        <a href="/login" class="btn btn-secondary"><i class="fa-solid fa-right-to-bracket"></i> Demo Login</a>
+      </div>
+      <p class="hint mt-3">
+        <i class="fa-solid fa-circle-info"></i> Nagar Ninjas is a supplementary civic platform prototype. Sample reports labelled <strong>DEMO</strong> are for demonstration only.
+      </p>
+    </div>
+
+    <div class="landing-preview-card">
+      <img src="{{ url_for('static', filename='images/burst_water_pipe.jpg') }}" alt="Burst municipal water supply pipe demo evidence" />
+      <div class="landing-preview-body">
+        <div class="flex items-center justify-between mb-3">
+          <strong>Sample Record &bull; Guntur, AP</strong>
+          <span class="badge badge-high"><i class="fa-solid fa-bolt"></i> AI 84% High</span>
+        </div>
+        <h3 style="font-size:17px;margin-bottom:6px;">Burst municipal water supply pipe</h3>
+        <p class="hint" style="margin:0 0 10px;">Water gushing rapidly onto Brodipet 3rd Lane. Affecting hundreds of residents.</p>
+        <div class="flex items-center justify-between">
+          <span class="badge badge-status-Under-Review">Under Review</span>
+          <span class="hint">ID: NN-2026-00003</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <section class="landing-features">
+    <div class="feature-tile">
+      <div class="feature-icon"><i class="fa-solid fa-clapperboard"></i></div>
+      <h3>Social Feed &amp; Reels</h3>
+      <p class="hint mt-2">Explore neighbourhood issues through an Instagram-inspired feed and vertical video Reels with likes, comments, saves &amp; shares.</p>
+    </div>
+    <div class="feature-tile">
+      <div class="feature-icon" style="background:#eef2ff;color:#4f46e5;"><i class="fa-solid fa-brain"></i></div>
+      <h3>Explainable AI Prioritisation</h3>
+      <p class="hint mt-2">A transparent 7-factor Python scoring engine ranks severity, safety risk, reach, duration, evidence, location, and duplicate reports.</p>
+    </div>
+    <div class="feature-tile">
+      <div class="feature-icon" style="background:#fff7ed;color:#c2410c;"><i class="fa-solid fa-timeline"></i></div>
+      <h3>Transparent Tracking</h3>
+      <p class="hint mt-2">Follow every status change from Pending to Resolved with a dedicated Admin &amp; AI Monitoring Dashboard backed by Chart.js analytics.</p>
+    </div>
+  </section>
+</body>
+</html>

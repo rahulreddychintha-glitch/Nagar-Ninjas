@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found — Nagar Ninjas{% endblock %}
+{% block content %}
+<div class="page-wrap">
+  <div class="card empty-state">
+    <i class="fa-solid fa-compass-drafting"></i>
+    <h2>{{ message or "Page not found" }}</h2>
+    <p class="hint mt-2">The page or civic report you requested could not be found.</p>
+    <a href="/home" class="btn btn-primary mt-3">Return to Home Feed</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Notifications — Nagar Ninjas{% endblock %}
+{% block content %}
+<div class="page-wrap" style="max-width:740px;">
+  <div class="flex items-center justify-between mb-3" style="flex-wrap:wrap;gap:10px;">
+    <div>
+      <h1>Notifications</h1>
+      <p class="hint">Status updates, AI confirmations, comments, likes, and civic announcements.</p>
+    </div>
+    <button id="mark-all-read-btn" class="btn btn-secondary btn-sm" type="button">
+      <i class="fa-solid fa-check-double"></i> Mark all read
+    </button>
+  </div>
+
+  <div class="card" id="notifications-list" style="overflow:hidden;">
+    <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i><p>Loading notifications...</p></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+{% endblock %}

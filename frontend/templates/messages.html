@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Messages — Nagar Ninjas{% endblock %}
+{% block content %}
+<div class="page-wrap">
+  <div class="dm-shell">
+    <div class="dm-list" id="dm-list-pane">
+      <div class="dm-list-head flex items-center justify-between">
+        <span>@{{ current_user.username }}</span>
+        <span class="hint" style="font-size:11.5px;">Local Demo DM</span>
+      </div>
+      <div id="dm-conversations">
+        <p class="hint" style="padding:16px;">Loading conversations...</p>
+      </div>
+    </div>
+
+    <div class="dm-chat" id="dm-chat-pane">
+      <div class="dm-chat-head" id="dm-chat-head">
+        <button id="dm-back-btn" class="icon-btn hidden" type="button"><i class="fa-solid fa-arrow-left"></i></button>
+        <strong class="muted">Select a citizen or admin to start messaging</strong>
+      </div>
+      <div class="dm-messages" id="dm-messages">
+        <div class="empty-state">
+          <i class="fa-regular fa-paper-plane"></i>
+          <p>Coordinate with nearby citizens or the Nagar Ninjas team.</p>
+        </div>
+      </div>
+      <form class="dm-compose" id="dm-form">
+        <input id="dm-input" class="input" placeholder="Write a message..." disabled />
+        <button id="dm-send-btn" class="btn btn-primary" type="submit" disabled>Send</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/messages.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Explore — Nagar Ninjas{% endblock %}
+{% block content %}
+<div class="page-wrap">
+  <div class="flex items-center justify-between mb-3" style="flex-wrap:wrap;gap:10px;">
+    <div>
+      <h1>Search &amp; Explore</h1>
+      <p class="hint">Discover civic reports, locations, citizens, and local representatives.</p>
+    </div>
+  </div>
+
+  <div class="explore-search-bar">
+    <div class="explore-search-input">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input id="explore-q" class="input" placeholder="Search issues, locations, @usernames, complaint IDs, or representatives..." />
+    </div>
+    <input id="explore-loc" class="input" style="max-width:220px;" placeholder="Filter by city / area..." />
+    <select id="explore-sort" class="select" style="max-width:170px;">
+      <option value="trending">Trending</option>
+      <option value="critical">Most Critical (AI)</option>
+      <option value="latest">Recently Reported</option>
+      <option value="nearby">Nearby Issues</option>
+    </select>
+    <button id="explore-search-btn" class="btn btn-primary" type="button">Search</button>
+  </div>
+
+  <div class="chip-row mb-3" id="explore-cats">
+    <button class="filter-chip active" data-category="All" type="button">All</button>
+    {% for cat in categories %}
+    <button class="filter-chip" data-category="{{ cat }}" type="button">{{ cat }}</button>
+    {% endfor %}
+  </div>
+
+  <div class="profile-tabs" style="margin-top:8px;">
+    <button class="tab-btn active" data-tab="reports" type="button"><i class="fa-solid fa-grip"></i> Civic Reports</button>
+    <button class="tab-btn" data-tab="reps" type="button"><i class="fa-solid fa-building-columns"></i> Local Representatives</button>
+    <button class="tab-btn" data-tab="users" type="button"><i class="fa-solid fa-users"></i> Citizens</button>
+  </div>
+
+  <div id="tab-reports">
+    <div class="explore-grid" id="explore-grid">
+      <p class="hint">Loading reports...</p>
+    </div>
+  </div>
+
+  <div id="tab-reps" class="hidden">
+    <div class="notice-banner">
+      <i class="fa-solid fa-circle-info"></i>
+      <span>Representative directory records below are clearly marked <strong>Sample</strong> placeholder contacts for demonstration only.</span>
+    </div>
+    <div class="reps-grid" id="reps-grid"></div>
+  </div>
+
+  <div id="tab-users" class="hidden">
+    <div class="reps-grid" id="users-grid"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/explore.js') }}"></script>
+{% endblock %}

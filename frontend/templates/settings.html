@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Settings &amp; Privacy — Nagar Ninjas{% endblock %}
+{% block content %}
+<div class="page-wrap" style="max-width:780px;">
+  <div class="mb-3">
+    <h1>Settings &amp; Privacy</h1>
+    <p class="hint">Manage your account details, password strength, visibility, messaging privacy, and personal data.</p>
+  </div>
+
+  <div class="card" style="padding:22px;margin-bottom:16px;">
+    <h2 class="mb-3" style="font-size:18px;"><i class="fa-regular fa-user"></i> Account Profile</h2>
+    <form id="settings-profile-form">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label for="sp-name">Full Name</label>
+          <input id="sp-name" class="input" value="{{ current_user.full_name }}" required />
+        </div>
+        <div class="form-group">
+          <label for="sp-location">City / Locality</label>
+          <input id="sp-location" class="input" value="{{ current_user.location }}" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="sp-bio">Short Biography</label>
+        <textarea id="sp-bio" class="textarea" maxlength="240">{{ current_user.bio }}</textarea>
+      </div>
+      <p class="hint mb-3"><i class="fa-solid fa-lock"></i> Email (<strong>{{ current_user.email }}</strong>) and mobile number are private and never shown on public pages or API responses.</p>
+      <button type="submit" class="btn btn-primary">Save Profile</button>
+    </form>
+  </div>
+
+  <div class="card" style="padding:22px;margin-bottom:16px;">
+    <h2 class="mb-3" style="font-size:18px;"><i class="fa-solid fa-lock"></i> Change Password</h2>
+    <form id="settings-password-form">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label for="pw-current">Current Password</label>
+          <input id="pw-current" type="password" class="input" autocomplete="current-password" required />
+        </div>
+        <div class="form-group">
+          <label for="pw-new">New Password</label>
+          <input id="pw-new" type="password" class="input" minlength="6" autocomplete="new-password" placeholder="Min 6 characters" required />
+        </div>
+      </div>
+      <button type="submit" class="btn btn-secondary">Update Password</button>
+    </form>
+  </div>
+
+  <div class="card" style="padding:22px;margin-bottom:16px;">
+    <h2 class="mb-3" style="font-size:18px;"><i class="fa-solid fa-shield-halved"></i> Privacy &amp; Notification Controls</h2>
+    <p class="hint mb-3">These settings are enforced server-side on API responses and profile views.</p>
+    <div style="display:grid;gap:12px;">
+      <label class="flex items-center justify-between gap-3"><span><strong>Public profile</strong><br /><span class="hint">Allow other citizens to view your non-anonymous reports.</span></span><input type="checkbox" id="pref-public-profile" checked /></label>
+      <label class="flex items-center justify-between gap-3"><span><strong>Show location on profile</strong><br /><span class="hint">Display your approximate city/locality publicly.</span></span><input type="checkbox" id="pref-show-loc" checked /></label>
+      <label class="flex items-center justify-between gap-3"><span><strong>Allow direct messages</strong><br /><span class="hint">Let other citizens send you messages.</span></span><input type="checkbox" id="pref-allow-msg" checked /></label>
+      <hr style="border:none;border-top:1px solid var(--border);margin:4px 0;" />
+      <label class="flex items-center justify-between gap-3"><span>Complaint status updates</span><input type="checkbox" id="pref-status" checked /></label>
+      <label class="flex items-center justify-between gap-3"><span>Comments &amp; replies on my reports</span><input type="checkbox" id="pref-comments" checked /></label>
+      <label class="flex items-center justify-between gap-3"><span>Likes / citizen support alerts</span><input type="checkbox" id="pref-likes" checked /></label>
+      <label class="flex items-center justify-between gap-3"><span>Direct message alerts</span><input type="checkbox" id="pref-messages" checked /></label>
+      <label class="flex items-center justify-between gap-3"><span>Auto-mute Reels by default (device preference)</span><input type="checkbox" id="pref-mute-reels" checked /></label>
+    </div>
+    <button id="save-prefs-btn" type="button" class="btn btn-primary mt-3">Save Privacy &amp; Preferences</button>
+  </div>
+
+  <div class="card" style="padding:22px;margin-bottom:16px;">
+    <h2 class="mb-3" style="font-size:18px;"><i class="fa-solid fa-database"></i> Your Data &amp; Privacy Rights</h2>
+    <p class="hint mb-3">Download a JSON copy of your profile, reports, comments, and notifications, or permanently delete your account.</p>
+    <div class="flex gap-2" style="flex-wrap:wrap;">
+      <button id="export-data-btn" type="button" class="btn btn-secondary"><i class="fa-solid fa-download"></i> Download My Data (JSON)</button>
+      <button id="delete-account-btn" type="button" class="btn btn-danger"><i class="fa-solid fa-trash-can"></i> Delete Account</button>
+    </div>
+    <div id="delete-confirm-box" class="hidden mt-3" style="background:var(--critical-bg);border:1px solid var(--critical-border);border-radius:10px;padding:14px;">
+      <p style="font-size:13.5px;color:var(--critical-fg);margin:0 0 10px;"><strong>Confirm permanent account deletion:</strong> This removes your account, reports, and messages. Enter your current password to confirm.</p>
+      <div class="flex gap-2" style="flex-wrap:wrap;">
+        <input id="delete-pw-input" type="password" class="input" style="max-width:260px;" placeholder="Enter your password" />
+        <button id="confirm-delete-btn" type="button" class="btn btn-danger">Permanently Delete</button>
+        <button id="cancel-delete-btn" type="button" class="btn btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="padding:22px;">
+    <div class="flex items-center justify-between" style="flex-wrap:wrap;gap:10px;">
+      <div>
+        <h2 style="font-size:18px;">Session</h2>
+        <p class="hint" style="margin:2px 0 0;">Signed in as <strong>@{{ current_user.username }}</strong> (role: <strong>{{ current_user.role }}</strong>).</p>
+      </div>
+      <button type="button" data-logout-btn class="btn btn-danger"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/settings.js') }}"></script>
+{% endblock %}

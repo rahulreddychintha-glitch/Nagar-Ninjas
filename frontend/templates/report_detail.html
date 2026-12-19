@@ -2,12 +2,28 @@
 {% block title %}Report Details — Nagar Ninjas{% endblock %}
 {% block content %}
 <div class="page-wrap" data-report-id="{{ report_id }}">
-  <a href="/home" class="btn btn-ghost btn-sm mb-3"><i class="fa-solid fa-arrow-left"></i> Back to Feed</a>
+  <a href="/home" id="detail-back-btn" class="btn btn-ghost btn-sm mb-3"><i class="fa-solid fa-arrow-left"></i> Back</a>
   <div id="detail-root">
     <div class="card empty-state"><i class="fa-solid fa-spinner fa-spin"></i><p>Loading report details...</p></div>
   </div>
 </div>
 {% endblock %}
 {% block scripts %}
+<script>
+  (function () {
+    const backBtn = document.getElementById('detail-back-btn');
+    if (!backBtn) return;
+    backBtn.addEventListener('click', (e) => {
+      try {
+        if (document.referrer && new URL(document.referrer).origin === window.location.origin && window.history.length > 1) {
+          e.preventDefault();
+          window.history.back();
+        }
+      } catch {
+        // Fallback to /home href
+      }
+    });
+  })();
+</script>
 <script type="module" src="{{ url_for('static', filename='js/report_detail.js') }}"></script>
 {% endblock %}

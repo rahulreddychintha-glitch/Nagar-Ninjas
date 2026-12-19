@@ -1161,7 +1161,14 @@ def list_reports():
     status = request.args.get("status", "").strip()
     band = request.args.get("band", "").strip()
     has_video = request.args.get("has_video", "").lower() in {"1", "true", "yes"}
-    limit = min(max(int(request.args.get("limit", 40) or 40), 1), 100)
+    try:
+        limit = min(max(int(request.args.get("limit", 40) or 40), 1), 100)
+    except (ValueError, TypeError):
+        limit = 40
+    try:
+        offset = max(int(request.args.get("offset", 0) or 0), 0)
+    except (ValueError, TypeError):
+        offset = 0
 
     where = ["r.is_hidden = 0"]
     params: list = []
@@ -1217,15 +1224,24 @@ def list_reports():
     elif sort == "category":
         order_sql = "r.category ASC, r.ai_priority_score DESC"
 
-    sql = f"{_BASE_REPORT_SELECT} WHERE {' AND '.join(where)} ORDER BY {order_sql} LIMIT ?"
-    params.append(limit)
+    where_sql = " AND ".join(where)
+    count_sql = f"SELECT COUNT(*) FROM reports r JOIN users u ON u.id = r.user_id WHERE {where_sql}"
+    sql = f"{_BASE_REPORT_SELECT} WHERE {where_sql} ORDER BY {order_sql} LIMIT ? OFFSET ?"
 
     conn = get_db()
     try:
-        rows = conn.execute(sql, params).fetchall()
+        total = int(conn.execute(count_sql, params).fetchone()[0])
+        rows = conn.execute(sql, [*params, limit, offset]).fetchall()
         staff = is_staff_user(user)
         reports = [_serialize_report(conn, r, user["id"], viewer_is_staff=staff) for r in rows]
-        return jsonify({"reports": reports, "count": len(reports)})
+        has_more = (offset + len(reports)) < total
+        return jsonify({
+            "reports": reports,
+            "count": len(reports),
+            "total": total,
+            "offset": offset,
+            "has_more": has_more,
+        })
     finally:
         conn.close()
 

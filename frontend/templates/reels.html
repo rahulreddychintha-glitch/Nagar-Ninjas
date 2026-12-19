@@ -4,17 +4,72 @@
 {% block content %}
 <div class="reels-shell">
   <div class="reels-filter-bar" id="reels-category-bar">
-    <button class="reel-chip active" data-category="All" type="button">All Reels</button>
+    <button class="reel-chip reel-refresh-btn" id="reels-refresh-btn" type="button" title="Refresh reels" aria-label="Refresh reels">
+      <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+    </button>
+    <button class="reel-chip active" data-category="All" type="button">All</button>
     {% for cat in categories %}
     <button class="reel-chip" data-category="{{ cat }}" type="button">{{ cat }}</button>
     {% endfor %}
   </div>
 
-  <div class="reels-scroller" id="reels-container">
+  <div class="reels-scroller" id="reels-container" aria-label="Civic video reels">
     <div class="reel-slide">
-      <p style="color:#94a3b8;"><i class="fa-solid fa-spinner fa-spin"></i> Loading civic video reels...</p>
+      <p style="color:#94a3b8;"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Loading civic video reels...</p>
     </div>
   </div>
+
+  <!-- In-place Comments Sheet / Side Panel (keeps user inside Reels) -->
+  <div id="reel-comments-backdrop" class="reel-sheet-backdrop hidden" aria-hidden="true"></div>
+  <aside id="reel-comments-sheet" class="reel-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="reel-comments-title">
+    <header class="reel-sheet-header">
+      <div>
+        <h2 id="reel-comments-title" style="font-size:16px;margin:0;color:var(--navy);">Comments</h2>
+        <span id="reel-comments-subtitle" class="hint" style="font-size:12px;"></span>
+      </div>
+      <button type="button" id="reel-comments-close" class="icon-btn" aria-label="Close comments">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </header>
+    <div id="reel-comments-list" class="reel-sheet-body">
+      <p class="hint" style="text-align:center;padding:24px 0;">Loading comments...</p>
+    </div>
+    <form id="reel-comment-form" class="reel-sheet-footer">
+      <input id="reel-comment-input" class="input" type="text" maxlength="500" placeholder="Add a comment..." autocomplete="off" required />
+      <button id="reel-comment-submit" type="submit" class="btn btn-primary btn-sm">Post</button>
+    </form>
+  </aside>
+
+  <!-- In-place Report / Flag Sheet -->
+  <div id="reel-flag-backdrop" class="reel-sheet-backdrop hidden" aria-hidden="true"></div>
+  <aside id="reel-flag-sheet" class="reel-sheet reel-sheet-compact hidden" role="dialog" aria-modal="true" aria-labelledby="reel-flag-title">
+    <header class="reel-sheet-header">
+      <h2 id="reel-flag-title" style="font-size:16px;margin:0;color:var(--navy);">Report this reel</h2>
+      <button type="button" id="reel-flag-close" class="icon-btn" aria-label="Close report dialog">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </header>
+    <form id="reel-flag-form" class="reel-sheet-body" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="reel-flag-type">Reason</label>
+        <select id="reel-flag-type" class="select">
+          <option value="privacy_leak">Personal info / privacy leak</option>
+          <option value="abuse">Abusive or harassing content</option>
+          <option value="threat">Threat or safety concern</option>
+          <option value="personal_accusation">Personal accusation / doxxing</option>
+          <option value="inaccurate_info">Inaccurate information</option>
+          <option value="spam">Spam or duplicate</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="reel-flag-reason">Details</label>
+        <textarea id="reel-flag-reason" class="textarea" rows="3" maxlength="500" placeholder="Briefly describe why this should be reviewed..." required></textarea>
+      </div>
+      <div id="reel-flag-error" class="form-error" role="alert"></div>
+      <button id="reel-flag-submit" type="submit" class="btn btn-danger btn-block">Submit report for review</button>
+    </form>
+  </aside>
 </div>
 {% endblock %}
 {% block scripts %}
